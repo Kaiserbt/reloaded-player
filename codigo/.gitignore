@@ -1,0 +1,9 @@
+target/
+Pokemon Reloaded 1.9.3.2/
+*.exe
+*.gmk
+ReloadedPlayer_datos/
+app/res/icon.res
+app/res/reloaded.ico
+app/res/pokedex.txt
+app/res/mods/

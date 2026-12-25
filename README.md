@@ -1,0 +1,129 @@
+# Reloaded Player
+
+Launcher y mod para **Pokémon Reloaded 1.9.3.2**: abre el juego con un aspecto renovado, añade Pokémon y megaevoluciones nuevas y cuida tus partidas.
+
+Es un proyecto hecho por fans, gratuito y sin relación oficial con F3r, creador del juego original.
+
+## Descargar
+
+Todo se descarga desde **[Releases](../../releases/latest)**. Elige **un solo archivo**, el de tu Windows:
+
+| Tu equipo | Archivo |
+|---|---|
+| Windows 10 u 11 | `ReloadedPlayer-Windows10-11.exe` |
+| Windows 7 u 8 de 64 bits | `ReloadedPlayer-Windows7-64bits.exe` |
+| Windows 7 u 8 de 32 bits | `ReloadedPlayer-Windows7-32bits.exe` |
+
+¿No sabes si tu Windows es de 32 o 64 bits? Clic derecho en **Equipo** > **Propiedades** > **Tipo de sistema**.
+
+No uses el botón verde **Code > Download ZIP**: eso baja el código fuente, no el programa.
+
+### Qué trae ese archivo
+
+- El launcher, con el motor que abre el juego. No hay que instalar nada más.
+- El mod v10.22.
+- Los 8 Pokémon nuevos, con sus sprites, versión shiny y sonidos.
+- Las 6 megapiedras nuevas y la tienda de Puntos de Batalla.
+- Los mapas del mapa en vivo.
+
+### Qué no trae
+
+- **El juego original.** Necesitas tu propia carpeta de *Proyecto Reloaded The Last Beta 1.9.3.2*, con su carpeta `data`. Con otra versión no se instala el mod.
+- Partidas guardadas.
+
+## Instalar
+
+1. Descomprime el juego original 1.9.3.2 en una carpeta normal, por ejemplo `D:\Juegos\Reloaded`. Evita `Archivos de programa`.
+2. Pon el launcher en la carpeta que quieras y ábrelo.
+3. En **Biblioteca**, pulsa **Importar juego…** y elige el `.exe` del juego original.
+4. Espera a que termine de instalar el mod. Solo añade archivos que faltan: no reemplaza los del juego ni tus partidas.
+5. Pulsa **Jugar**.
+
+El launcher crea a su lado la carpeta `ReloadedPlayer_datos`, con tus opciones y las copias de seguridad. No la borres.
+
+### Si Windows muestra un aviso
+
+El programa no tiene firma digital, así que Windows puede mostrar "Windows protegió su PC". Comprueba que lo bajaste de esta página y, si quieres continuar, pulsa **Más información > Ejecutar de todas formas**. Puedes comparar el archivo con las huellas de `SHA256SUMS.txt`, que está en la misma descarga:
+
+```powershell
+Get-FileHash "ReloadedPlayer-Windows10-11.exe"
+```
+
+## Requisitos
+
+- Windows 7 o posterior.
+- Tarjeta gráfica con OpenGL 3.1 o superior y sus controladores instalados.
+- Unos 500 MB libres además del juego.
+
+## Pokémon nuevos
+
+| Pokémon | Cómo se consigue |
+|---|---|
+| Mega Gengar S | Gengar con Gengarita Star |
+| Mega Charizard S | Charizard con Charizardita S |
+| Mega Serperior | Serperior con Serperorita |
+| Mega Throh | Throh con Throhita |
+| Mega Sawk | Sawk con Sawkita |
+| Mega Sunflora | Sunflora con Sunflorita |
+| Gengar Codixel | Forma nueva, desde el menú del mod (F3) |
+| Dusknoir Variante | Forma nueva, desde el menú del mod (F3) |
+
+Las megapiedras se compran con Puntos de Batalla, a 64 PB cada una. En combate, la megaevolución se activa con la tecla **K**.
+
+## Renovada o Legacy
+
+En **Biblioteca** y en **Opciones** puedes elegir la versión del juego:
+
+- **Renovada**: menús, combates y letra nuevos, mapa en vivo y opciones de imagen.
+- **Legacy (clásico)**: la letra, los menús y los combates originales.
+
+Las dos usan las mismas partidas. El cambio se nota al volver a abrir el juego.
+
+## Teclas del launcher
+
+| Tecla | Qué hace |
+|---|---|
+| Alt + Enter | Pantalla completa o ventana |
+| Ctrl + S | Guarda un estado rápido |
+| Ctrl + L | Vuelve al estado rápido |
+| Ctrl + M | Muestra u oculta el mapa en vivo |
+| Tab (mantener) | Avance rápido |
+| F3 | Menú del mod |
+
+También funciona con mando compatible con Xbox. Los botones se cambian en **Opciones**.
+
+## Partidas
+
+- Están en la carpeta del juego, en `data\partidas`.
+- El launcher las copia antes de cada sesión. Para volver a una copia, usa la pestaña **Partidas**.
+- Para pasarlas a otro equipo, copia la carpeta `data\partidas` completa.
+
+## Actualizar
+
+El launcher se actualiza solo. Al abrirlo, mira en esta página si hay algo nuevo y te lo ofrece:
+
+- **Launcher nuevo:** se descarga y reemplaza al anterior.
+- **Contenido nuevo** (mod, Pokémon, megapiedras, tienda): se descarga aparte y se instala en tu juego.
+
+Nada se instala sin que pulses **Actualizar**. Los archivos que se cambian se guardan antes en una copia, y tus partidas y opciones no se tocan. Sin internet, el launcher funciona igual.
+
+Si prefieres hacerlo a mano, descarga el launcher nuevo y ponlo en la misma carpeta que el anterior.
+
+## Problemas frecuentes
+
+- **"No hay carpeta data junto al exe"**: elige el `.exe` que está dentro de la carpeta del juego, no uno suelto.
+- **"No parece la versión 1.9.3.2"**: tu juego es de otra versión y el mod no le sirve.
+- **No se abre o sale en negro**: actualiza los controladores de la tarjeta gráfica.
+- **Algo se ve raro**: prueba con la versión Legacy y cuéntalo en [Issues](../../issues), con una captura y tu versión de Windows.
+
+## Código fuente y licencia
+
+El motor es una versión modificada de [OpenGMK](https://github.com/OpenGMK/OpenGMK), con licencia **GPL-2.0**. El código del launcher y del motor modificado está en este repositorio, con la misma licencia. Mira `LICENCE.md`.
+
+La licencia cubre solo ese código, no el juego ni sus gráficos, música o personajes.
+
+## Créditos
+
+- **F3r**, creador de *Pokémon Reloaded*: gracias por hacer el juego que dio origen a este proyecto.
+- OpenGMK: sus colaboradores.
+- Pokémon es una marca de Nintendo, Creatures Inc. y GAME FREAK inc. Este proyecto no está afiliado a ellos ni cuenta con su aprobación, y no se vende.

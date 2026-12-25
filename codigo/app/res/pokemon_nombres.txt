@@ -1,0 +1,1424 @@
+1	Bulbasaur
+2	Ivysaur
+3	Venusaur
+4	Charmander
+5	Charmeleon
+6	Charizard
+7	Squirtle
+8	Wartortle
+9	Blastoise
+10	Caterpie
+11	Metapod
+12	Butterfree
+13	Weedle
+14	Kakuna
+15	Beedrill
+16	Pidgey
+17	Pidgeotto
+18	Pidgeot
+19	Rattata
+20	Raticate
+21	Spearow
+22	Fearow
+23	Ekans
+24	Arbok
+25	Pikachu
+26	Raichu
+27	Sandshrew
+28	Sandslash
+29	Nidoran H.
+30	Nidorina
+31	Nidoqueen
+32	Nidoran M.
+33	Nidorino
+34	Nidoking
+35	Clefairy
+36	Clefable
+37	Vulpix
+38	Ninetales
+39	Jigglypuff
+40	Wigglytuff
+41	Zubat
+42	Golbat
+43	Oddish
+44	Gloom
+45	Vileplume
+46	Paras
+47	Parasect
+48	Venonat
+49	Venomoth
+50	Diglett
+51	Dugtrio
+52	Meowth
+53	Persian
+54	Psyduck
+55	Golduck
+56	Mankey
+57	Primeape
+58	Growlithe
+59	Arcanine
+60	Poliwag
+61	Poliwhirl
+62	Poliwrath
+63	Abra
+64	Kadabra
+65	Alakazam
+66	Machop
+67	Machoke
+68	Machamp
+69	Bellsprout
+70	Weepinbell
+71	Victreebel
+72	Tentacool
+73	Tentacruel
+74	Geodude
+75	Graveler
+76	Golem
+77	Ponyta
+78	Rapidash
+79	Slowpoke
+80	Slowbro
+81	Magnemite
+82	Magneton
+83	Farfetch'd
+84	Doduo
+85	Dodrio
+86	Seel
+87	Dewgong
+88	Grimer
+89	Muk
+90	Shellder
+91	Cloyster
+92	Gastly
+93	Haunter
+94	Gengar
+95	Onix
+96	Drowzee
+97	Hypno
+98	Krabby
+99	Kingler
+100	Voltorb
+101	Electrode
+102	Exeggcute
+103	Exeggutor
+104	Cubone
+105	Marowak
+106	Hitmonlee
+107	Hitmonchan
+108	Lickitung
+109	Koffing
+110	Weezing
+111	Rhyhorn
+112	Rhydon
+113	Chansey
+114	Tangela
+115	Kangaskhan
+116	Horsea
+117	Seadra
+118	Goldeen
+119	Seaking
+120	Staryu
+121	Starmie
+122	Mr. Mime
+123	Scyther
+124	Jynx
+125	Electabuzz
+126	Magmar
+127	Pinsir
+128	Tauros
+129	Magikarp
+130	Gyarados
+131	Lapras
+132	Ditto
+133	Eevee
+134	Vaporeon
+135	Jolteon
+136	Flareon
+137	Porygon
+138	Omanyte
+139	Omastar
+140	Kabuto
+141	Kabutops
+142	Aerodactyl
+143	Snorlax
+144	Articuno
+145	Zapdos
+146	Moltres
+147	Dratini
+148	Dragonair
+149	Dragonite
+150	Mewtwo
+151	Mew
+152	Chikorita
+153	Bayleef
+154	Meganium
+155	Cyndaquil
+156	Quilava
+157	Typhlosion
+158	Totodile
+159	Croconaw
+160	Feraligatr
+161	Sentret
+162	Furret
+163	Hoothoot
+164	Noctowl
+165	Ledyba
+166	Ledian
+167	Spinarak
+168	Ariados
+169	Crobat
+170	Chinchou
+171	Lanturn
+172	Pichu
+173	Cleffa
+174	Igglybuff
+175	Togepi
+176	Togetic
+177	Natu
+178	Xatu
+179	Mareep
+180	Flaaffy
+181	Ampharos
+182	Bellossom
+183	Marill
+184	Azumarill
+185	Sudowoodo
+186	Politoed
+187	Hoppip
+188	Skiploom
+189	Jumpluff
+190	Aipom
+191	Sunkern
+192	Sunflora
+193	Yanma
+194	Wooper
+195	Quagsire
+196	Espeon
+197	Umbreon
+198	Murkrow
+199	Slowking
+200	Misdreavus
+201	Unown
+202	Wobbuffet
+203	Girafarig
+204	Pineco
+205	Forretress
+206	Dunsparce
+207	Gligar
+208	Steelix
+209	Snubbull
+210	Granbull
+211	Qwilfish
+212	Scizor
+213	Shuckle
+214	Heracross
+215	Sneasel
+216	Teddiursa
+217	Ursaring
+218	Slugma
+219	Magcargo
+220	Swinub
+221	Piloswine
+222	Corsola
+223	Remoraid
+224	Octillery
+225	Delibird
+226	Mantine
+227	Skarmory
+228	Houndour
+229	Houndoom
+230	Kingdra
+231	Phanpy
+232	Donphan
+233	Porygon2
+234	Stantler
+235	Smeargle
+236	Tyrogue
+237	Hitmontop
+238	Smoochum
+239	Elekid
+240	Magby
+241	Miltank
+242	Blissey
+243	Raikou
+244	Entei
+245	Suicune
+246	Larvitar
+247	Pupitar
+248	Tyranitar
+249	Lugia
+250	Ho-Oh
+251	Celebi
+252	Treecko
+253	Grovyle
+254	Sceptile
+255	Torchic
+256	Combusken
+257	Blaziken
+258	Mudkip
+259	Marshtomp
+260	Swampert
+261	Poochyena
+262	Mightyena
+263	Zigzagoon
+264	Linoone
+265	Wurmple
+266	Silcoon
+267	Beautifly
+268	Cascoon
+269	Dustox
+270	Lotad
+271	Lombre
+272	Ludicolo
+273	Seedot
+274	Nuzleaf
+275	Shiftry
+276	Taillow
+277	Swellow
+278	Wingull
+279	Pelipper
+280	Ralts
+281	Kirlia
+282	Gardevoir
+283	Surskit
+284	Masquerain
+285	Shroomish
+286	Breloom
+287	Slakoth
+288	Vigoroth
+289	Slaking
+290	Nincada
+291	Ninjask
+292	Shedinja
+293	Whismur
+294	Loudred
+295	Exploud
+296	Makuhita
+297	Hariyama
+298	Azurill
+299	Nosepass
+300	Skitty
+301	Delcatty
+302	Sableye
+303	Mawile
+304	Aron
+305	Lairon
+306	Aggron
+307	Meditite
+308	Medicham
+309	Electrike
+310	Manectric
+311	Plusle
+312	Minun
+313	Volbeat
+314	Illumise
+315	Roselia
+316	Gulpin
+317	Swalot
+318	Carvanha
+319	Sharpedo
+320	Wailmer
+321	Wailord
+322	Numel
+323	Camerupt
+324	Torkoal
+325	Spoink
+326	Grumpig
+327	Spinda
+328	Trapinch
+329	Vibrava
+330	Flygon
+331	Cacnea
+332	Cacturne
+333	Swablu
+334	Altaria
+335	Zangoose
+336	Seviper
+337	Lunatone
+338	Solrock
+339	Barboach
+340	Whiscash
+341	Corphish
+342	Crawdaunt
+343	Baltoy
+344	Claydol
+345	Lileep
+346	Cradily
+347	Anorith
+348	Armaldo
+349	Feebas
+350	Milotic
+351	Castform
+352	Kecleon
+353	Shuppet
+354	Banette
+355	Duskull
+356	Dusclops
+357	Tropius
+358	Chimecho
+359	Absol
+360	Wynaut
+361	Snorunt
+362	Glalie
+363	Spheal
+364	Sealeo
+365	Walrein
+366	Clamperl
+367	Huntail
+368	Gorebyss
+369	Relicanth
+370	Luvdisc
+371	Bagon
+372	Shelgon
+373	Salamence
+374	Beldum
+375	Metang
+376	Metagross
+377	Regirock
+378	Regice
+379	Registeel
+380	Latias
+381	Latios
+382	Kyogre
+383	Groudon
+384	Rayquaza
+385	Jirachi
+386	Deoxys
+387	Turtwig
+388	Grotle
+389	Torterra
+390	Chimchar
+391	Monferno
+392	Infernape
+393	Piplup
+394	Prinplup
+395	Empoleon
+396	Starly
+397	Staravia
+398	Staraptor
+399	Bidoof
+400	Bibarel
+401	Kricketot
+402	Kricketune
+403	Shinx
+404	Luxio
+405	Luxray
+406	Budew
+407	Roserade
+408	Cranidos
+409	Rampardos
+410	Shieldon
+411	Bastiodon
+412	Burmy
+413	Wormadam Planta
+414	Mothim
+415	Combee
+416	Vespiquen
+417	Pachirisu
+418	Buizel
+419	Floatzel
+420	Cherubi
+421	Cherrim
+422	Shellos
+423	Gastrodon
+424	Ambipom
+425	Drifloon
+426	Drifblim
+427	Buneary
+428	Lopunny
+429	Mismagius
+430	Honchkrow
+431	Glameow
+432	Purugly
+433	Chingling
+434	Stunky
+435	Skuntank
+436	Bronzor
+437	Bronzong
+438	Bonsly
+439	Mime Jr.
+440	Happiny
+441	Chatot
+442	Spiritomb
+443	Gible
+444	Gabite
+445	Garchomp
+446	Munchlax
+447	Riolu
+448	Lucario
+449	Hippopotas
+450	Hippowdon
+451	Skorupi
+452	Drapion
+453	Croagunk
+454	Toxicroak
+455	Carnivine
+456	Finneon
+457	Lumineon
+458	Mantyke
+459	Snover
+460	Abomasnow
+461	Weavile
+462	Magnezone
+463	Lickilicky
+464	Rhyperior
+465	Tangrowth
+466	Electivire
+467	Magmortar
+468	Togekiss
+469	Yanmega
+470	Leafeon
+471	Glaceon
+472	Gliscor
+473	Mamoswine
+474	Porygon-Z
+475	Gallade
+476	Probopass
+477	Dusknoir
+478	Froslass
+479	Rotom
+480	Uxie
+481	Mesprit
+482	Azelf
+483	Dialga
+484	Palkia
+485	Heatran
+486	Regigigas
+487	Giratina
+488	Cresselia
+489	Phione
+490	Manaphy
+491	Darkrai
+492	Shaymin
+493	Arceus
+494	Terodactyl
+495	Pikablue
+496	Ghost
+497	Pryncice
+498	Onix de Cristal
+499	Latly
+500	Mewthree
+501	Zorua
+502	Zoroark
+503	Kytto
+504	Orphegasus
+505	Eeveon
+506	Phanteon
+507	Drakeon
+508	Rockeon
+509	Rekivolt
+510	Tursoot
+511	Torkore
+512	Scyclaw
+513	Betearow
+514	Harfetch'd
+515	Chartfortt
+516	Psicovenom
+517	Gripherial
+518	Snivy
+519	Servine
+520	Serperior
+521	Tepig
+522	Pignite
+523	Emboar
+524	Oshawott
+525	Dewott
+526	Samurott
+527	Drilbur
+528	Excadrill
+529	Sandile
+530	Krokorok
+531	Krookodile
+532	Litwick
+533	Lampent
+534	Chandelure
+535	Axew
+536	Fraxure
+537	Haxorus
+538	Deino
+539	Zweilous
+540	Hydreigon
+541	Larvesta
+542	Volcarona
+543	Reshiram
+544	Zekrom
+545	Kyurem
+546	Keldeo
+547	Shellos
+548	Gastrodon
+549	Hippopotas
+550	Hippowdon
+551	Joltik
+552	Galvantula
+553	Pansage
+554	Simisage
+555	Pansear
+556	Simisear
+557	Panpour
+558	Simipour
+559	Emolga
+560	Victini
+561	Roggenrola
+562	Boldore
+563	Gigalith
+564	Timburr
+565	Gurdurr
+566	Conkeldurr
+567	Rotom Planta
+568	Rotom Fuego
+569	Rotom Agua
+570	Rotom Tierra
+571	Rotom Psíquico
+572	Throh
+573	Sawk
+574	Solosis
+575	Duosion
+576	Reuniclus
+577	Gothita
+578	Gothorita
+579	Gothitelle
+580	Trubbish
+581	Garbodor
+582	Dwebble
+583	Crustle
+584	Druddigon
+585	Deoxys-A
+586	Deoxys-D
+587	Deoxys-V
+588	Darumaka
+589	Darmanitan
+590	Scraggy
+591	Scrafty
+592	Deerling
+593	Sawsbuck
+594	Foongus
+595	Amoonguss
+596	Karrablast
+597	Escavalier
+598	Shelmet
+599	Accelgor
+600	Sigilyph
+601	Unown
+602	Unown
+603	Unown
+604	Unown
+605	Unown
+606	Unown
+607	Unown
+608	Unown
+609	Unown
+610	Unown
+611	Unown
+612	Unown
+613	Unown
+614	Unown
+615	Unown
+616	Unown
+617	Unown
+618	Unown
+619	Unown
+620	Unown
+621	Unown
+622	Unown
+623	Unown
+624	Unown
+625	Unown
+626	Unown
+627	Unown
+628	Unown
+629	Purrloin
+630	Liepard
+631	Patrat
+632	Watchog
+633	Lillipup
+634	Herdier
+635	Stoutland
+636	Munna
+637	Musharna
+638	Pidove
+639	Tranquill
+640	Unfezant
+641	Blitzle
+642	Zebstrika
+643	Woobat
+644	Swoobat
+645	Audino
+646	Tympole
+647	Palpitoad
+648	Seismitoad
+649	Bouffalant
+650	Rufflet
+651	Braviary
+652	Vullaby
+653	Mandibuzz
+654	Golett
+655	Golurk
+656	Pawniard
+657	Bisharp
+658	Frillish
+659	Jellicent
+660	Frillish
+661	Jellicent
+662	Heatmor
+663	Durant
+664	Basculin
+665	Basculin
+666	Cryogonal
+667	Sewaddle
+668	Swadloon
+669	Leavanny
+670	Venipede
+671	Whirlipede
+672	Scolipede
+673	Cottonee
+674	Whimsicott
+675	Petilil
+676	Lilligant
+677	Maractus
+678	Yamask
+679	Cofagrigus
+680	Tirtouga
+681	Carracosta
+682	Archen
+683	Archeops
+684	Vanillite
+685	Vanillish
+686	Vanilluxe
+687	Ducklett
+688	Swanna
+689	Alomomola
+690	Ferroseed
+691	Ferrothorn
+692	Klink
+693	Klang
+694	Klinklang
+695	Tynamo
+696	Eelektrik
+697	Eelektross
+698	Elgyem
+699	Beheeyem
+700	Arceus
+701	Arceus Fuego
+702	Arceus Agua
+703	Arceus Planta
+704	Arceus Eléctrico
+705	Arceus Roca
+706	Arceus Lucha
+707	Arceus Tierra
+708	Arceus Psíquico
+709	Arceus Veneno
+710	Arceus Bicho
+711	Arceus Hielo
+712	Arceus Siniestro
+713	Arceus Acero
+714	Arceus Volador
+715	Arceus Fantasma
+716	Arceus Dragón
+717	Arceus Descon.
+718	Mienfoo
+719	Mienshao
+720	Minccino
+721	Cinccino
+722	Unfezant
+723	Stunfisk
+724	Cubchoo
+725	Beartic
+726	Cobalion
+727	Terrakion
+728	Virizion
+729	Tornadus Avatar
+730	Thundurus Avatar
+731	Landorus Avatar
+732	Meloetta Lírica
+733	Genesect
+734	Genesect
+735	Genesect
+736	Genesect
+737	Genesect
+738	Sylveon
+739	Kyurem Blanco
+740	Kyurem Negro
+741	Keldeo Brio
+742	Meloetta Danza
+743	Xerneas
+744	Yveltal
+745	Chespin
+746	Quilladin
+747	Chesnaught
+748	Fennekin
+749	Braixen
+750	Delphox
+751	Froakie
+752	Frogadier
+753	Greninja
+754	Bunnelby
+755	Diggersby
+756	Fletchling
+757	Fletchinder
+758	Talonflame
+759	Scatterbug
+760	Spewpa
+761	Vivillon
+762	Litleo
+763	Pyroar
+764	Flabébé
+765	Floette
+766	Florges
+767	Skiddo
+768	Gogoat
+769	Pancham
+770	Pangoro
+771	Furfrou
+772	Espurr
+773	Meowstic
+774	Honedge
+775	Doublade
+776	Aegislash
+777	Spritzee
+778	Aromatisse
+779	Swirlix
+780	Slurpuff
+781	Inkay
+782	Malamar
+783	Binacle
+784	Barbaracle
+785	Skrelp
+786	Dragalge
+787	Clauncher
+788	Clawitzer
+789	Helioptile
+790	Heliolisk
+791	Tyrunt
+792	Tyrantrum
+793	Amaura
+794	Aurorus
+795	Hawlucha
+796	Dedenne
+797	Carbink
+798	Goomy
+799	Sliggoo
+800	Goodra
+801	Klefki
+802	Mewtwo Capa
+803	Mewtwo Armadura
+804	Tornadus Tótem
+805	Thundurus Tótem
+806	Landorus Tótem
+807	Arceus Hada
+808	Darmanitan Daruma
+809	Cherrim
+810	Burmy
+811	Burmy
+812	Wormadam Arena
+813	Wormadam Basura
+814	Deerling
+815	Deerling
+816	Deerling
+817	Sawsbuck
+818	Sawsbuck
+819	Sawsbuck
+820	Butterfree Rosa
+821	Lugia Dark
+822	Dialga Primario
+823	Castform
+824	Castform
+825	Castform
+826	Phantump
+827	Trevenant
+828	Pumpkaboo
+829	Gourgeist
+830	Bergmite
+831	Avalugg
+832	Noibat
+833	Noivern
+834	Zygarde
+835	Diancie
+836	Hoopa Contenido
+837	Volcanion
+838	Vivillon
+839	Vivillon
+840	Vivillon
+841	Vivillon
+842	Vivillon
+843	Vivillon
+844	Vivillon
+845	Vivillon
+846	Vivillon
+847	Vivillon
+848	Vivillon
+849	Vivillon
+850	Vivillon
+851	Vivillon
+852	Vivillon
+853	Vivillon
+854	Vivillon
+855	Vivillon
+856	Vivillon
+857	Pyroar
+858	Flabébé
+859	Flabébé
+860	Flabébé
+861	Flabébé
+862	Floette
+863	Floette
+864	Floette
+865	Floette
+866	Florges
+867	Florges
+868	Florges
+869	Florges
+870	Furfrou
+871	Furfrou
+872	Furfrou
+873	Furfrou
+874	Furfrou
+875	Furfrou
+876	Furfrou
+877	Furfrou
+878	Furfrou
+879	Meowstic
+880	Aegislash Filo
+881	Kyogre Primigenio
+882	Groudon Primigenio
+883	Hoopa Desatado
+884	Rotom
+885	Rotom
+886	Rotom
+887	Giratina Origen
+888	Rotom
+889	Rotom
+890	Kangaskid
+891	Pikachu
+892	Shaymin Cielo
+893	Pikachu
+894	Pikachu
+895	Pikachu
+896	Pikachu
+897	Pikachu
+898	Floette
+899	Pichu
+900	Dratector
+901	Rowlet
+902	Dartrix
+903	Decidueye
+904	Litten
+905	Torracat
+906	Incineroar
+907	Popplio
+908	Brionne
+909	Primarina
+910	Pikipek
+911	Trumbeak
+912	Toucannon
+913	Yungoos
+914	Gumshoos
+915	Grubbin
+916	Charjabug
+917	Vikavolt
+918	Crabrawler
+919	Crabominable
+920	Oricorio
+921	Oricorio
+922	Oricorio
+923	Oricorio
+924	Cutiefly
+925	Ribombee
+926	Rockruff
+927	Lycanroc Diurno
+928	Lycanroc Nocturno
+929	Wishiwashi
+930	Wishiwashi Banco
+931	Mareanie
+932	Toxapex
+933	Mudbray
+934	Mudsdale
+935	Dewpider
+936	Araquanid
+937	Fomantis
+938	Lurantis
+939	Morelull
+940	Shiinotic
+941	Salandit
+942	Salazzle
+943	Stufful
+944	Bewear
+945	Bounsweet
+946	Steenee
+947	Tsareena
+948	Comfey
+949	Oranguru
+950	Passimian
+951	Wimpod
+952	Golisopod
+953	Sandygast
+954	Palossand
+955	Pyukumuku
+956	Código Cero
+957	Silvally
+958	Minior
+959	Minior Núcleo
+960	Minior Núcleo
+961	Minior Núcleo
+962	Minior Núcleo
+963	Minior Núcleo
+964	Minior Núcleo
+965	Minior Núcleo
+966	Komala
+967	Turtonator
+968	Togedemaru
+969	Mimikyu
+970	Bruxish
+971	Drampa
+972	Dhelmise
+973	Jangmo-o
+974	Hakamo-o
+975	Kommo-o
+976	Tapu Koko
+977	Tapu Lele
+978	Tapu Bulu
+979	Tapu Fini
+980	Cosmog
+981	Cosmoem
+982	Solgaleo
+983	Lunala
+984	Nihilego
+985	Buzzwole
+986	Pheromosa
+987	Xurkitree
+988	Celesteela
+989	Kartana
+990	Guzzlord
+991	Necrozma
+992	Magearna
+993	Magearna
+994	Marshadow
+995	Zygarde 10%
+996	Zygarde 100%
+997	Greninja Ash
+998	Rattata Alola
+999	Raticate Alola
+2001	Raichu Alola
+2002	Sandshrew Alola
+2003	Sandslash Alola
+2004	Vulpix Alola
+2005	Ninetales Alola
+2006	Diglett Alola
+2007	Dugtrio Alola
+2008	Meowth Alola
+2009	Persian Alola
+2010	Geodude Alola
+2011	Graveler Alola
+2012	Golem Alola
+2013	Grimer Alola
+2014	Muk Alola
+2015	Exeggutor Alola
+2016	Marowak Alola
+2017	Celula Zygarde
+2018	Núcleo Zygarde
+2019	Silvally Acero
+2020	Silvally Agua
+2021	Silvally Bicho
+2022	Silvally Dragón
+2023	Silvally Eléctrico
+2024	Silvally Fantasma
+2025	Silvally Fuego
+2026	Silvally Hada
+2027	Silvally Hielo
+2028	Silvally Lucha
+2029	Silvally Planta
+2030	Silvally Psíquico
+2031	Silvally Roca
+2032	Silvally Siniestro
+2033	Silvally Tierra
+2034	Silvally Veneno
+2035	Silvally Volador
+2036	Lycanroc Crepuscular
+2037	Iriden
+2038	Ceriden
+2039	Galocero
+2040	Mabonny
+2041	Whisbonny
+2042	Oribonny
+2043	Ornigrim
+2044	Labrigrim
+2045	Ornitaro
+2046	Stakataka
+2047	Blacephalon
+2048	Poipole
+2049	Naganadel
+2050	Zeraora
+2051	Necrozma Melena Crepuscular
+2052	Necrozma Alas del Alba
+2053	Ultra Necrozma
+2054	Aereon
+2055	Lephideon
+2056	Duneon
+2057	Bandeon
+2058	Lireon
+2059	Titaneon
+2060	Meltan
+2061	Melmetal
+2062	Galocero
+2063	Oribonny
+2064	Ornitaro
+2065	Squirtle
+2066	Rowlet
+2067	Grookey
+2068	Thwackey
+2069	Rillaboom
+2070	Scorbunny
+2071	Raboot
+2072	Cinderace
+2073	Sobble
+2074	Drizzile
+2075	Inteleon
+2076	Skwovet
+2077	Greedent
+2078	Rookidee
+2079	Corvisquire
+2080	Corviknight
+2081	Blipbug
+2082	Dottler
+2083	Orbeetle
+2084	Nickit
+2085	Thievul
+2086	Gossifleur
+2087	Eldegoss
+2088	Wooloo
+2089	Dubwool
+2090	Chewtle
+2091	Drednaw
+2092	Yamper
+2093	Boltund
+2094	Rolycoly
+2095	Carkol
+2096	Coalossal
+2097	Applin
+2098	Flapple
+2099	Appletun
+2100	Silicobra
+2101	Sandaconda
+2102	Cramorant
+2103	Arrokuda
+2104	Barraskewda
+2105	Toxel
+2106	Toxtricity
+2107	Sizzlipede
+2108	Centiskorch
+2109	Clobbopus
+2110	Grapploct
+2111	Sinistea
+2112	Polteageist
+2113	Hatenna
+2114	Hattrem
+2115	Hatterene
+2116	Impidimp
+2117	Morgrem
+2118	Grimmsnarl
+2119	Zigzagoon Galar
+2120	Linoone Galar
+2121	Obstagoon
+2122	Meowth Galar
+2123	Perrserker
+2124	Corsola Galar
+2125	Cursola
+2126	Farfetch'd Galar
+2127	Sirfetch'd
+2128	Mr. Mime Galar
+2129	Mr. Rime
+2130	Ponyta Galar
+2131	Rapidash Galar
+2132	Weezing Galar
+2133	Darumaka Galar
+2134	Darmanitan Galar
+2135	Yamask Galar
+2136	Runerigus
+2137	Stunfisk Galar
+2138	Milcery
+2139	Alcremie
+2140	Falinks
+2141	Pincurchin
+2142	Snom
+2143	Frosmoth
+2144	Stonjourner
+2145	Eiscue
+2146	Indeedee
+2147	Morpeko
+2148	Cufant
+2149	Copperajah
+2150	Dracozolt
+2151	Arctozolt
+2152	Dracovish
+2153	Arctovish
+2154	Duraludon
+2155	Dreepy
+2156	Drakloak
+2157	Dragapult
+2158	Zacian
+2159	Zamazenta
+2160	Eternatus
+2161	Morpeko
+2162	Zacian
+2163	Zamazenta
+2164	Eiscue
+2165	Alcremie
+2166	Alcremie
+2167	Alcremie
+2168	Alcremie
+2169	Alcremie
+2170	Alcremie
+2171	Alcremie
+2172	Alcremie
+2173	Alcremie
+2174	Alcremie
+2175	Alcremie
+2176	Alcremie
+2177	Alcremie
+2178	Alcremie
+2179	Alcremie
+2180	Alcremie
+2181	Alcremie
+2182	Alcremie
+2183	Alcremie
+2184	Alcremie
+2185	Alcremie
+2186	Alcremie
+2187	Alcremie
+2188	Alcremie
+2189	Alcremie
+2190	Alcremie
+2191	Alcremie
+2192	Alcremie
+2193	Alcremie
+2194	Alcremie
+2195	Alcremie
+2196	Alcremie
+2197	Alcremie
+2198	Alcremie
+2199	Alcremie
+2200	Alcremie
+2201	Alcremie
+2202	Alcremie
+2203	Alcremie
+2204	Alcremie
+2205	Alcremie
+2206	Alcremie
+2207	Alcremie
+2208	Alcremie
+2209	Alcremie
+2210	Alcremie
+2211	Alcremie
+2212	Alcremie
+2213	Alcremie
+2214	Alcremie
+2215	Alcremie
+2216	Alcremie
+2217	Alcremie
+2218	Alcremie
+2219	Alcremie
+2220	Alcremie
+2221	Alcremie
+2222	Alcremie
+2223	Alcremie
+2224	Alcremie
+2225	Alcremie
+2226	Alcremie
+2227	Darmanitan Daruma
+2228	Cramorant
+2229	Cramorant
+2230	Toxtricity
+2231	Indeedee
+2232	Articuno Galar
+2233	Zapdos Galar
+2234	Moltres Galar
+2235	Kubfu
+2236	Urshifu
+2237	Urshifu
+2238	Calyrex
+2239	Slowpoke Galar
+2240	Slowbro Galar
+2241	Sloking Galar
+2242	Regieleki
+2243	Regidrago
+2244	Zarude
+2245	Orphegasus Galar
+2246	Snow Snorlax
+2247	Black Tyranitar
+2248	Dark Mewtwo
+2249	Dark Mewthree
+2250	Glastrier
+2251	Spectrier
+2252	Calyrex
+2253	Calyrex
+2254	Wyrdeer
+2255	Basculegion
+2256	Kleavor
+2257	Braviary Hisui
+2258	Growlithe Hisui
+2259	Arcanine Hisui
+2260	Zorua Hisui
+2261	Zoroark Hisui
+2262	Ursaluna
+2263	Sneasel Hisui
+2264	Sneasler
+2265	Qwilfish Hisui
+2266	Overqwil
+2267	Enamorus Avatar
+2268	Voltorb Hisui
+2269	Electrode Hisui
+2270	Typhlosion Hisui
+2271	Samurott Hisui
+2272	Decidueye Hisui
+2273	Lilligant Hisui
+2274	Avalugg Hisui
+2275	Sliggoo Hisui
+2276	Goodra Hisui
+2277	Basculin Hisui
+2278	Dialga Origen
+2279	Palkia Origen
+2280	Basculegion
+2281	Enamorus Tótem
+2282	Rey Unown
+2283	Silver
+2284	Sprigatito
+2285	Floragato
+2286	Meowscarada
+2287	Fuecoco
+2288	Crocalor
+2289	Skeledirge
+2290	Quaxly
+2291	Quaxwell
+2292	Quaquaval
+2293	Lechonk
+2294	Oinkologne
+2295	Tarountula
+2296	Spidops
+2297	Nymble
+2298	Lokix
+2299	Pawmi
+2300	Pawmo
+2301	Pawmot
+2302	Tandemaus
+2303	Maushold
+2304	Fidough
+2305	Dachsbun
+2306	Smoliv
+2307	Dolliv
+2308	Arboliva
+2309	Squawkabilly
+2310	Nacli
+2311	Naclstack
+2312	Garganacl
+2313	Charcadet
+2314	Armarouge
+2315	Ceruledge
+2316	Tadbulb
+2317	Bellibolt
+2318	Wattrel
+2319	Kilowattrel
+2320	Maschiff
+2321	Mabosstiff
+2322	Shroodle
+2323	Grafaiai
+2324	Bramblin
+2325	Brambleghast
+2326	Toedscool
+2327	Toedscruel
+2328	Klawf
+2329	Capsakid
+2330	Scovillain
+2331	Rellor
+2332	Rabsca
+2333	Flittle
+2334	Espathra
+2335	Tinkatink
+2336	Tinkatuff
+2337	Tinkaton
+2338	Wiglett
+2339	Wugtrio
+2340	Bombirdier
+2341	Finizen
+2342	Palafin
+2343	Varoom
+2344	Revavroom
+2345	Cyclizar
+2346	Orthworm
+2347	Glimmet
+2348	Glimmora
+2349	Greavard
+2350	Houndstone
+2351	Flamigo
+2352	Cetoddle
+2353	Cetitan
+2354	Veluza
+2355	Dondozo
+2356	Tatsugiri
+2357	Annihilape
+2358	Clodsire
+2359	Farigiraf
+2360	Dudunsparce
+2361	Kingambit
+2362	Colmilargo
+2363	Colagrito
+2364	Furioseta
+2365	Melenaleteo
+2366	Reptalada
+2367	Pelarena
+2368	Ferrodada
+2369	Ferrosaco
+2370	Ferropalmas
+2371	Ferrocuello
+2372	Ferropolilla
+2373	Ferropúas
+2374	Frigibax
+2375	Arctibax
+2376	Baxcalibur
+2377	Gimmighoul
+2378	Gholdengo
+2379	Wo-Chien
+2380	Chien-Pao
+2381	Ting-Lu
+2382	Chi-Yu
+2383	Bramaluna
+2384	Ferropaladín
+2385	Koraidon
+2386	Miraidon
+2387	Oinkologne
+2388	Squawkabilly
+2389	Squawkabilly
+2390	Squawkabilly
+2391	Palafin
+2392	Wooper
+2393	Tauros
+2394	Tauros
+2395	Tauros
+2396	Dudunsparce
+2397	Gimmighoul
+2398	Tatsugiri
+2399	Tatsugiri
+2400	Maushold
+2401	Electrofuria
+2402	Flamariete
+2403	Ondulagua
+2404	Ferrotesta
+2405	Ferromole
+2406	Ferroverdor
+2407	Archaludon
+2408	Dipplin
+2409	Hydrapple
+2410	Poltchageist
+2411	Sinistcha
+2412	Okidogi
+2413	Munkidori
+2414	Fezandipiti
+2415	Ogerpon
+2416	Ogerpon
+2417	Ogerpon
+2418	Ogerpon
+2419	Terapagos
+2420	Terapagos
+2421	Terapagos
+2422	Ursaluna Carmesí
+2423	Pecharu
+2424	Sudowoodo
+2425	Cryogelix
