@@ -197,7 +197,14 @@ pub fn slots_in_backup(backup: &Backup) -> Vec<Slot> {
 // ---------- estados rápidos del emulador (Ctrl+S/Ctrl+L y Ctrl+1..5/Alt+1..5) ----------
 
 pub fn states_dir(game: &Game) -> PathBuf {
-    data_dir().join("estados").join(game.exe_id())
+    // un estado solo sirve con el exe que lo guardó, y el del mod cambia sin cambiar de nombre: se añade su huella
+    let mut id = game.exe_id();
+    if game.exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case(crate::modpack::MOD_FILE)) {
+        if let Some(hash) = crate::modpack::exe_hash(&game.exe) {
+            id = format!("{id}_{}", &hash[..8]);
+        }
+    }
+    data_dir().join("estados").join(id)
 }
 
 /// Un archivo de estado rápido, con su descripción para mostrarlo.

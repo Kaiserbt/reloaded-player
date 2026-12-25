@@ -2164,6 +2164,9 @@ impl RendererTrait for RendererImpl {
     fn draw_primitive_2d(&mut self) {
         // I would use push_primitive but that causes borrowing issues.
         self.setup_queue(self.primitive_2d.get_atlas_id(), self.primitive_2d.get_shape());
+        if !self.primitive_2d.get_vertices().is_empty() {
+            self.smooth.push(self.vertex_queue.len());
+        }
         self.vertex_queue.extend_from_slice(self.primitive_2d.get_vertices());
     }
 
@@ -2208,6 +2211,9 @@ impl RendererTrait for RendererImpl {
     fn draw_primitive_3d(&mut self) {
         // See draw_primitive_2d.
         self.setup_queue(self.primitive_3d.get_atlas_id(), self.primitive_3d.get_shape());
+        if !self.primitive_3d.get_vertices().is_empty() {
+            self.smooth.push(self.vertex_queue.len());
+        }
         self.vertex_queue.extend_from_slice(self.primitive_3d.get_vertices());
     }
 

@@ -5,7 +5,9 @@ use std::path::Path;
 
 /// Carpeta de donde se toman los archivos del mod al compilar.
 const SOURCE: &str = "../Pokemon Reloaded 1.9.3.2";
-const MOD_EXE: &str = "Proyecto Reloaded 1.9.3.2 (mod v10.22 Pokemon).exe";
+const MOD_EXE: &str = "Proyecto Reloaded 1.9.3.2 (mod v10.24 Pokemon).exe";
+/// Nombre con el que se instala: siempre el mismo (MOD_FILE en src/modpack.rs).
+const MOD_FILE: &str = "Pokemon Reloaded Mod.exe";
 const MAPS: usize = 717;
 /// Fakemon que van en el paquete. El shiny de cada uno es su número + 1000.
 const FAKEMON: [u32; 8] = [5001, 5006, 5020, 5072, 5073, 5094, 5192, 5477];
@@ -70,12 +72,12 @@ fn main() {
     let mut names: Vec<String> = (0..MAPS).map(|i| format!("data/minimapas/{i}.png")).collect();
     names.push("data/mod_guia.txt".into());
     names.extend(fakemon_files(&src));
-    names.push(MOD_EXE.into()); // el exe al final: si está, la instalación terminó
+    names.push(MOD_FILE.into()); // el exe al final: si está, la instalación terminó
     let mut index = Vec::new();
     let mut data = Vec::new();
     index.extend((names.len() as u32).to_le_bytes());
     for name in &names {
-        let path = src.join(name);
+        let path = src.join(if name == MOD_FILE { MOD_EXE } else { name });
         println!("cargo:rerun-if-changed={}", path.display());
         let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("falta {}: {e}", path.display()));
         index.extend((name.len() as u32).to_le_bytes());

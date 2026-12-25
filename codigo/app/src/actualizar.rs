@@ -20,8 +20,9 @@ pub const INFO_FILE: &str = "actualizacion.json";
 pub const CONTENT_FILE: &str = "contenido.zip";
 /// Lista de archivos que va dentro de contenido.zip.
 pub const MANIFEST: &str = "manifiesto.json";
-/// Formato de contenido.zip que entiende este launcher.
-pub const CONTENT_FORMAT: u32 = 1;
+/// Formato de contenido.zip que entiende este launcher. El 2 lleva el exe del mod con nombre fijo (MOD_FILE):
+/// los launchers hasta la v1.19.2 no lo admiten, así que solo se actualizan ellos y el nuevo pone el mod al abrirse.
+pub const CONTENT_FORMAT: u32 = 2;
 /// Archivo de cada Windows: identificador y nombre en la descarga.
 pub const PLATFORMS: [(&str, &str); 3] = [
     ("windows10-11", "ReloadedPlayer-Windows10-11.exe"),
@@ -86,6 +87,9 @@ pub struct Manifest {
     pub version: u32,
     /// Exe del mod, uno de `files`.
     pub mod_exe: String,
+    /// Versión del mod, para mostrarla: "10.24".
+    #[serde(default)]
+    pub mod_version: String,
     pub files: Vec<ManifestFile>,
 }
 
@@ -359,7 +363,7 @@ pub fn safe_path(path: &str) -> bool {
         return false
     }
     match parts.as_slice() {
-        [exe] => modpack::version_of(exe).is_some(),
+        [exe] => *exe == modpack::MOD_FILE,
         [first, second, ..] => {
             (first.eq_ignore_ascii_case("data") && !second.to_lowercase().starts_with("partidas"))
                 || (first.eq_ignore_ascii_case("livemap_mapas") && parts.len() == 2)
@@ -395,7 +399,7 @@ fn unpack(zip: &Path, dest: &Path, version: u32) -> Result<Manifest, String> {
         }
         total = total.saturating_add(f.size);
     }
-    if total > MAX_SIZE || !manifest.files.iter().any(|f| f.path == manifest.mod_exe) || manifest.mod_exe.contains('/') {
+    if total > MAX_SIZE || !manifest.files.iter().any(|f| f.path == manifest.mod_exe) || manifest.mod_exe != modpack::MOD_FILE {
         return Err(bad("lista de archivos incoherente"))
     }
     let known: HashSet<&str> = manifest.files.iter().map(|f| f.path.as_str()).chain([MANIFEST]).collect();
@@ -420,7 +424,7 @@ fn unpack(zip: &Path, dest: &Path, version: u32) -> Result<Manifest, String> {
 
 // ---------- contenido instalado ----------
 
-/// Qué contenido tiene cada carpeta de juego (`contenido.json`). Sin anotar, el que va dentro de la app (el 1).
+/// Qué contenido tiene cada carpeta de juego (`contenido.json`). Sin anotar, el primero que se publicó (el 1).
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Records(BTreeMap<String, Record>);
 
@@ -429,6 +433,9 @@ struct Record {
     version: u32,
     /// Huella de cada archivo que puso una actualización.
     files: BTreeMap<String, String>,
+    /// Versión del mod que puso la última actualización.
+    #[serde(default)]
+    mod_version: String,
 }
 
 impl Records {
@@ -453,9 +460,28 @@ impl Records {
     }
 
     pub fn set(&mut self, dir: &Path, version: u32, files: impl IntoIterator<Item = (String, String)>) {
-        let r = self.0.entry(Self::key(dir)).or_insert_with(|| Record { version, files: BTreeMap::new() });
+        let r = self.0.entry(Self::key(dir)).or_insert_with(|| Record { version, files: BTreeMap::new(), mod_version: String::new() });
         r.version = version;
         r.files.extend(files);
+    }
+
+    /// La app puso el contenido que lleva dentro. Nunca baja el número. Devuelve si cambió algo.
+    pub fn at_least(&mut self, dir: &Path, version: u32) -> bool {
+        let newer = self.version(dir) < version;
+        if newer {
+            self.set(dir, version, []);
+        }
+        newer
+    }
+
+    /// Huella del exe del mod que puso una actualización en esa carpeta.
+    pub fn mod_hash(&self, dir: &Path) -> Option<&str> {
+        self.0.get(&Self::key(dir))?.files.get(modpack::MOD_FILE).map(String::as_str)
+    }
+
+    /// Versión del mod que puso una actualización en esa carpeta.
+    pub fn mod_version(&self, dir: &Path) -> Option<&str> {
+        self.0.get(&Self::key(dir)).map(|r| r.mod_version.as_str()).filter(|v| !v.is_empty())
     }
 
     fn put_by_update(&self, dir: &Path, path: &str, hash: &str) -> bool {
@@ -505,10 +531,6 @@ fn group(path: &str) -> String {
 fn plan(dir: &Path, manifest: &Manifest, records: &Records) -> Result<Plan, String> {
     let mut changes = Vec::new();
     for f in &manifest.files {
-        // un exe del mod igual, o más nuevo que el que llega, ya sirve aunque se llame de otra forma
-        if f.path == manifest.mod_exe && has_mod_exe(dir, f) {
-            continue
-        }
         let path = dir.join(&f.path);
         let mut change = Change { file: f.clone(), replaces: false, own: false };
         if path.exists() {
@@ -518,6 +540,7 @@ fn plan(dir: &Path, manifest: &Manifest, records: &Records) -> Result<Plan, Stri
             }
             let ours = f.old.iter().any(|h| h.eq_ignore_ascii_case(&hash))
                 || modpack::embedded_hash(&f.path).is_some_and(|h| h == hash)
+                || (f.path == manifest.mod_exe && modpack::published(&hash).is_some())
                 || records.put_by_update(dir, &f.path, &hash);
             (change.replaces, change.own) = (true, !ours);
         }
@@ -526,16 +549,6 @@ fn plan(dir: &Path, manifest: &Manifest, records: &Records) -> Result<Plan, Stri
     // el exe al final: si está, lo demás también
     changes.sort_by_key(|c| c.file.path == manifest.mod_exe);
     Ok(Plan { dir: dir.to_path_buf(), changes })
-}
-
-fn has_mod_exe(dir: &Path, new: &ManifestFile) -> bool {
-    let version = modpack::version_of(&new.path);
-    modpack::mod_exes(dir).iter().any(|(v, path)| {
-        Some(*v) > version
-            || (Some(*v) == version
-                && path.metadata().is_ok_and(|m| m.len() == new.size)
-                && sha256_file(path).is_ok_and(|(_, h)| h.eq_ignore_ascii_case(&new.sha256)))
-    })
 }
 
 /// ¿Está abierto este exe? Windows no deja abrir para escribir un programa en marcha. No lo cambia.
@@ -602,6 +615,16 @@ pub fn apply(files: &Path, plan: &Plan, keep_own: bool, backup: &Path) -> Result
     })
 }
 
+/// Carpeta nueva para las copias de lo que se reemplaza.
+pub fn backup_root() -> PathBuf {
+    data_dir().join("copias_contenido").join(chrono::Local::now().format("%Y-%m-%d_%H-%M-%S").to_string())
+}
+
+/// La de un juego dentro de esa.
+pub fn backup_of(root: &Path, i: usize, dir: &Path) -> PathBuf {
+    root.join(format!("{} {}", i + 1, dir.file_name().unwrap_or_default().to_string_lossy()))
+}
+
 /// Resultado de poner el contenido en cada carpeta.
 pub struct Applied {
     /// Carpetas al día.
@@ -614,18 +637,18 @@ pub struct Applied {
 
 /// Pone el contenido en todas las carpetas y lo anota.
 pub fn apply_all(content: &Content, keep_own: bool, records: &mut Records) -> Applied {
-    let root = data_dir().join("copias_contenido").join(chrono::Local::now().format("%Y-%m-%d_%H-%M-%S").to_string());
+    let root = backup_root();
     let mut out = Applied { dirs: Vec::new(), files: 0, backup: None, error: None };
     for (i, plan) in content.plans.iter().enumerate() {
-        let name = plan.dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        let backup = root.join(format!("{} {name}", i + 1));
+        let backup = backup_of(&root, i, &plan.dir);
         match apply(&content.files, plan, keep_own, &backup) {
             Ok(n) => {
                 out.files += n;
-                // solo lo que de verdad quedó puesto
-                let put = plan.changes.iter().filter(|c| sha256_file(&plan.dir.join(&c.file.path)).is_ok_and(|(_, h)| h == c.file.sha256.to_lowercase()));
-                let put: Vec<_> = put.map(|c| (c.file.path.clone(), c.file.sha256.to_lowercase())).collect();
+                // solo lo que de verdad quedó puesto, o ya estaba igual
+                let put = content.manifest.files.iter().filter(|f| sha256_file(&plan.dir.join(&f.path)).is_ok_and(|(_, h)| h == f.sha256.to_lowercase()));
+                let put: Vec<_> = put.map(|f| (f.path.clone(), f.sha256.to_lowercase())).collect();
                 records.set(&plan.dir, content.manifest.version, put);
+                records.0.get_mut(&Records::key(&plan.dir)).unwrap().mod_version = content.manifest.mod_version.clone();
                 out.dirs.push(plan.dir.clone());
                 if backup.exists() {
                     // para saber de qué juego es cada copia
@@ -727,7 +750,7 @@ pub fn clean_up() {
 mod tests {
     use super::*;
 
-    const EXE: &str = "Proyecto Reloaded 1.9.3.2 (mod v10.23 Pokemon).exe";
+    const EXE: &str = modpack::MOD_FILE;
 
     fn temp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("reloaded_actualizar_{}_{}", name, std::process::id()));
@@ -748,7 +771,7 @@ mod tests {
 
     fn manifest(files: &[(&str, &str)]) -> Manifest {
         let file = |(path, text): &(&str, &str)| ManifestFile { path: path.to_string(), size: text.len() as u64, sha256: sha256(text.as_bytes()), old: vec![sha256(b"viejo")] };
-        Manifest { format: 1, version: 2, mod_exe: EXE.into(), files: files.iter().map(file).collect() }
+        Manifest { format: CONTENT_FORMAT, version: 2, mod_exe: EXE.into(), mod_version: "10.24".into(), files: files.iter().map(file).collect() }
     }
 
     fn zip_with(path: &Path, manifest: &Manifest, files: &[(&str, &str)]) {
@@ -778,7 +801,7 @@ mod tests {
         }
         for p in [
             "", "/data/x", "C:/x", "C:x", "../x", "data/../x", "data/./x", "data//x", "data\\x", "data/a\\..\\b", "data/partidas/reloaded1.savc", "DATA/Partidas/x",
-            "data/partidas", "data/partidas./x", "data/partidas /x", "data/PARTID~1/x", "data/x:y", "otro.exe", "otra/x", "ReloadedPlayer_datos/autor.txt", "data/nul.txt",
+            "data/partidas", "data/partidas./x", "data/partidas /x", "data/PARTID~1/x", "data/x:y", "otro.exe", "Proyecto Reloaded 1.9.3.2 (mod v10.24 Pokemon).exe", "otra/x", "ReloadedPlayer_datos/autor.txt", "data/nul.txt",
             "data/ partidas/x", "livemap_mapas/a/b",
         ] {
             assert!(!safe_path(p), "{p}");
@@ -790,7 +813,7 @@ mod tests {
         let file = |name: &str| FileInfo { name: name.into(), size: 10, sha256: "a".repeat(64) };
         let release = |launcher: &str, content| Release {
             launcher: LauncherInfo { version: launcher.into(), files: PLATFORMS.iter().map(|p| (p.0.to_string(), file(p.1))).collect() },
-            content: ContentInfo { format: 1, version: content, file: file(CONTENT_FILE) },
+            content: ContentInfo { format: CONTENT_FORMAT, version: content, file: file(CONTENT_FILE) },
             notes: String::new(),
         };
         let game = [PathBuf::from("D:\\Juego")];
@@ -802,6 +825,7 @@ mod tests {
         assert!(Offer::new(&release("1.19", 2), "v1.19", &[], &records).is_none());
         records.set(Path::new("d:\\juego\\"), 2, []);
         assert!(Offer::new(&release("1.19", 2), "v1.19", &game, &records).is_none());
+        assert!(!records.at_least(&game[0], 1) && records.version(&game[0]) == 2);
         let mut bad = release("1.20", 1);
         bad.launcher.files.get_mut(PLATFORM).unwrap().name = "..\\otro.exe".into();
         assert!(Offer::new(&bad, "v1.19", &game, &records).is_none());

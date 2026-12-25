@@ -27,7 +27,8 @@ fn mark_of(platform: &str) -> Vec<u8> {
 
 /// Archivos del contenido que hay en la carpeta del juego: el exe del mod más nuevo, los Fakemon
 /// (los que tienen su .ini en data\fakemon), los objetos nuevos y sus listas. Nunca partidas, copias ni el probador.
-pub fn content_files(dir: &Path) -> Result<Vec<String>, String> {
+/// Cada uno con el archivo de donde sale: el exe del mod se publica siempre como MOD_FILE.
+pub fn content_files(dir: &Path) -> Result<Vec<(String, PathBuf)>, String> {
     let list = |sub: &str| -> Result<Vec<String>, String> {
         let path = dir.join("data").join(sub);
         let files = std::fs::read_dir(&path).map_err(|e| format!("No se pudo leer {}: {e}", path.display()))?;
@@ -54,9 +55,15 @@ pub fn content_files(dir: &Path) -> Result<Vec<String>, String> {
         }
         out.push(name.into());
     }
-    let (_, exe) = modpack::mod_exes(dir).into_iter().max().ok_or("No hay ningún exe del mod en la carpeta del juego.")?;
-    out.push(exe.file_name().unwrap().to_string_lossy().into_owned());
+    let (_, exe) = newest_mod(dir)?;
+    let mut out: Vec<_> = out.into_iter().map(|n| (n.clone(), dir.join(n))).collect();
+    out.push((modpack::MOD_FILE.into(), exe));
     Ok(out)
+}
+
+/// El exe del mod que se publica: el de número más alto en el nombre.
+fn newest_mod(dir: &Path) -> Result<((u32, u32), PathBuf), String> {
+    modpack::mod_exes(dir).into_iter().max().ok_or_else(|| "No hay ningún exe del mod con su versión en el nombre, como \"(mod v10.24).exe\", en la carpeta del juego.".into())
 }
 
 /// Huellas de cada archivo en los contenidos ya preparados; la última es la actual.
@@ -152,16 +159,18 @@ pub fn prepare(game_dir: &Path, notes: &str, version: &str) -> Result<PathBuf, S
 
 fn build(game_dir: &Path, notes: &str, version: &str, exes: &[(&str, &str, PathBuf)], history: &mut History, out: &Path) -> Result<(), String> {
     let mut now = Vec::new();
-    for name in content_files(game_dir)? {
-        let f = info(&game_dir.join(&name), &name)?;
-        now.push((name, f.size, f.sha256));
+    let sources = content_files(game_dir)?;
+    for (name, path) in &sources {
+        let f = info(path, name)?;
+        now.push((name.clone(), f.size, f.sha256));
     }
+    let (major, minor) = newest_mod(game_dir)?.0;
     history.update(&now);
     let files = now.iter().map(|(path, size, sha)| {
         let old = history.files.get(path).map(|v| v.iter().filter(|h| *h != sha).cloned().collect()).unwrap_or_default();
         ManifestFile { path: path.clone(), size: *size, sha256: sha.clone(), old }
     });
-    let manifest = Manifest { format: CONTENT_FORMAT, version: history.version, mod_exe: now.last().unwrap().0.clone(), files: files.collect() };
+    let manifest = Manifest { format: CONTENT_FORMAT, version: history.version, mod_exe: now.last().unwrap().0.clone(), mod_version: format!("{major}.{minor}"), files: files.collect() };
 
     let zip_path = out.join(CONTENT_FILE);
     let fail = |e: String| format!("No se pudo crear {CONTENT_FILE}: {e}");
@@ -169,8 +178,8 @@ fn build(game_dir: &Path, notes: &str, version: &str, exes: &[(&str, &str, PathB
     let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
     zip.start_file(MANIFEST, options).map_err(|e| fail(e.to_string()))?;
     zip.write_all(&serde_json::to_vec_pretty(&manifest).map_err(|e| fail(e.to_string()))?).map_err(|e| fail(e.to_string()))?;
-    for (name, _, sha) in &now {
-        let bytes = std::fs::read(game_dir.join(name)).map_err(|e| fail(e.to_string()))?;
+    for ((name, _, sha), (_, path)) in now.iter().zip(&sources) {
+        let bytes = std::fs::read(path).map_err(|e| fail(e.to_string()))?;
         if crate::actualizar::sha256(&bytes) != *sha {
             return Err(fail(format!("{name} cambió mientras se preparaba")))
         }
@@ -204,7 +213,10 @@ mod tests {
     #[test]
     fn el_contenido_de_la_carpeta_es_el_del_paquete() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Pokemon Reloaded 1.9.3.2");
-        let mut files = content_files(&dir).unwrap();
+        let files = content_files(&dir).unwrap();
+        // el exe más nuevo de la carpeta es el que va dentro de la app
+        assert_eq!(sha256_file(&files.last().unwrap().1).unwrap().1, modpack::embedded_hash(modpack::MOD_FILE).unwrap());
+        let mut files: Vec<String> = files.into_iter().map(|f| f.0).collect();
         files.sort();
         let mut packed: Vec<&str> = modpack::embedded_hashes().keys().copied().collect();
         packed.sort();
@@ -217,14 +229,15 @@ mod tests {
         let mut h = History::first();
         let same: Vec<_> = h.files.iter().map(|(n, v)| (n.clone(), 1, v[0].clone())).collect();
         h.update(&same);
-        assert_eq!(h.version, 1);
+        let first = modpack::CONTENT_VERSION;
+        assert_eq!(h.version, first);
         let mut other = same.clone();
         other[0].2 = "nueva".into();
         h.update(&other);
-        assert_eq!((h.version, h.files[&other[0].0].clone()), (2, vec![same[0].2.clone(), "nueva".into()]));
+        assert_eq!((h.version, h.files[&other[0].0].clone()), (first + 1, vec![same[0].2.clone(), "nueva".into()]));
         h.update(&other);
-        assert_eq!(h.version, 2);
+        assert_eq!(h.version, first + 1);
         h.update(&same);
-        assert_eq!((h.version, h.files[&other[0].0].clone()), (3, vec!["nueva".into(), same[0].2.clone()]));
+        assert_eq!((h.version, h.files[&other[0].0].clone()), (first + 2, vec!["nueva".into(), same[0].2.clone()]));
     }
 }

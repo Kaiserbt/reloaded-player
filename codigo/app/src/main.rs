@@ -69,7 +69,12 @@ enum Export {
 }
 
 /// Versión de Reloaded Player, abajo a la derecha (súbela en cada entrega).
-const APP_VERSION: &str = "v1.19.1";
+const APP_VERSION: &str = "v1.19.3";
+
+/// Versión del mod que va dentro, como se le muestra al jugador.
+fn mod_version() -> String {
+    format!("v{}.{}", modpack::MOD_VERSION.0, modpack::MOD_VERSION.1)
+}
 
 /// Para qué se abre el emulador.
 #[derive(Clone)]
@@ -125,6 +130,12 @@ struct App {
     exporting: Option<(Export, Arc<sprites::Progress>, Receiver<Result<sprites::Summary, String>>)>,
     /// Búsqueda, aviso e instalación de actualizaciones.
     update: actualizar_ui::Updater,
+    /// Carpetas con un mod más viejo que el de la app, para ponérselo en cuanto no se esté jugando.
+    upgrades: Vec<PathBuf>,
+    /// Falta mirar si hay exe viejos del mod que apartar.
+    tidy: bool,
+    /// Cuándo volver a mirar si el juego sigue abierto.
+    next_look: Option<std::time::Instant>,
 }
 
 impl App {
@@ -161,8 +172,12 @@ impl App {
             installing: None,
             exporting: None,
             update: actualizar_ui::Updater::new(),
+            upgrades: Vec::new(),
+            tidy: false,
+            next_look: None,
         };
         app.refresh_saves();
+        app.queue_upgrades();
         app
     }
 
@@ -219,8 +234,9 @@ impl App {
         match config::validate_import(&exe) {
             Ok(name) => {
                 let dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
-                if modpack::is_installed(&dir) {
+                if self.has_mod(&dir) {
                     let new = self.add_game(name.clone(), exe);
+                    self.queue_upgrades();
                     return self.info(if new { format!("Importado: {}.", name) } else { "Ese juego ya estaba en la biblioteca.".into() })
                 }
                 if modpack::same_version(&dir) {
@@ -252,11 +268,13 @@ impl App {
         }
         let (tx, rx) = channel();
         let target = dir.clone();
+        let updated = self.update.mod_hash(&dir);
         std::thread::spawn(move || {
-            let _ = tx.send(modpack::install(&target));
+            let backup = actualizar::backup_of(&actualizar::backup_root(), 0, &target);
+            let _ = tx.send(modpack::install(&target, updated.as_deref(), &backup));
         });
         self.installing = Some((dir, rx));
-        self.info("Instalando el mod v10.22…");
+        self.info(format!("Instalando el mod {}…", mod_version()));
     }
 
     fn poll_install(&mut self) {
@@ -270,8 +288,14 @@ impl App {
         self.installing = None;
         match result {
             Ok(n) => {
-                self.add_game(modpack::MOD_NAME.into(), modpack::mod_exe(&dir));
-                self.info(format!("Mod v10.22 listo: {} archivos nuevos. No se cambió ningún archivo que ya tuvieras.", n));
+                self.note_own_content(&dir);
+                self.use_mod(&dir);
+                let exe = modpack::mod_exe(&dir);
+                if !self.config.games.iter().any(|g| modpack::same_path(&g.exe, &exe)) {
+                    self.add_game(modpack::MOD_NAME.into(), exe);
+                }
+                self.tidy = !self.author;
+                self.info(format!("Mod {} listo: {} archivos nuevos. Tus partidas y tus archivos siguen igual.", mod_version(), n));
                 self.offer_update();
             },
             Err(e) => self.fail(format!("{} Puedes volver a intentarlo: sigue donde se quedó.", e)),
@@ -509,7 +533,7 @@ impl App {
             if ui.button("➕ Importar juego…").clicked() {
                 self.import();
             }
-            ui.label("Elige el .exe de Reloaded 1.9.3.2: se le añade solo el mod v10.22 con sus archivos.");
+            ui.label(format!("Elige el .exe de Reloaded 1.9.3.2: se le añade solo el mod {} con sus archivos.", mod_version()));
         });
         self.version_picker(ui);
         ui.separator();
@@ -522,8 +546,10 @@ impl App {
             return
         }
         let mut action: Option<(usize, &'static str)> = None;
+        // versión del mod de cada juego y si le falta el de la app
+        let mods: Vec<_> = self.config.games.iter().map(|g| (self.mod_version(g), !self.has_mod(&g.dir()))).collect();
         egui::ScrollArea::vertical().show(ui, |ui| {
-            for (i, game) in self.config.games.iter().enumerate() {
+            for (i, (game, (version, missing))) in self.config.games.iter().zip(&mods).enumerate() {
                 let selected = self.selected == Some(i);
                 egui::Frame::group(ui.style())
                     .fill(if selected { ui.visuals().selection.bg_fill.gamma_multiply(0.35) } else { egui::Color32::TRANSPARENT })
@@ -545,15 +571,18 @@ impl App {
                                 }
                                 let exists = game.exe.is_file();
                                 ui.label(egui::RichText::new(game.dir().display().to_string()).small().weak());
+                                if let Some(version) = version {
+                                    ui.label(egui::RichText::new(format!("Mod v{version}")).small().weak());
+                                }
                                 if !exists {
                                     ui.colored_label(egui::Color32::LIGHT_RED, "No se encuentra el exe en esa ruta.");
-                                } else if !modpack::is_installed(&game.dir()) {
+                                } else if *missing {
                                     ui.horizontal(|ui| {
-                                        ui.colored_label(egui::Color32::YELLOW, "Faltan archivos del mod v10.22.");
+                                        ui.colored_label(egui::Color32::YELLOW, format!("Falta el mod {}.", mod_version()));
                                         let can = self.installing.is_none() && self.running.is_none();
                                         if ui
-                                            .add_enabled(can, egui::Button::new("Instalar mod v10.22").small())
-                                            .on_hover_text("Crea solo lo que falta. No cambia tus archivos ni tus partidas. Es para la versión 1.9.3.2.")
+                                            .add_enabled(can, egui::Button::new(format!("Instalar mod {}", mod_version())).small())
+                                            .on_hover_text("Pone lo que falta y reemplaza el mod anterior. No cambia tus partidas. Es para la versión 1.9.3.2.")
                                             .clicked()
                                         {
                                             action = Some((i, "install"));
@@ -594,7 +623,7 @@ impl App {
                     if modpack::same_version(&dir) {
                         self.start_install(dir)
                     } else {
-                        self.fail("Ese juego no parece la versión 1.9.3.2: el mod v10.22 no le sirve.")
+                        self.fail(format!("Ese juego no parece la versión 1.9.3.2: el mod {} no le sirve.", mod_version()))
                     }
                 },
                 "remove" => self.confirm = Some(Confirm::RemoveGame(i)),
@@ -1209,6 +1238,7 @@ impl eframe::App for App {
         self.poll_running();
         self.poll_install();
         self.poll_export();
+        self.poll_upgrades(ctx);
         self.poll_update(ctx);
         if self.installing.is_some() || self.exporting.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(100));

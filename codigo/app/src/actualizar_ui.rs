@@ -1,14 +1,16 @@
 //! Ventanas de la actualización: aviso, avance y pregunta por los archivos del jugador (ver actualizar.rs).
 
 use crate::actualizar::{self, Applied, Offer, Progress, Ready, Records, Release};
-use crate::{APP_VERSION, App, modpack, publicar};
+use crate::config::Game;
+use crate::modpack::{self, Installed};
+use crate::{APP_VERSION, App, publicar, saves};
 use eframe::egui;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 enum Step {
     Idle,
@@ -64,6 +66,11 @@ impl Updater {
         Self { step: Step::Idle, check: Some((background(actualizar::check), false)), release: None, records: Records::load(), pending: false, leaving: false }
     }
 
+    /// Huella del exe del mod que puso una actualización en esa carpeta.
+    pub fn mod_hash(&self, dir: &Path) -> Option<String> {
+        self.records.mod_hash(dir).map(Into::into)
+    }
+
     /// ¿Hay una ventana de la actualización abierta?
     pub fn is_open(&self) -> bool {
         !matches!(self.step, Step::Idle)
@@ -80,7 +87,7 @@ impl App {
     fn update_dirs(&self) -> Vec<PathBuf> {
         let mut dirs: Vec<PathBuf> = Vec::new();
         for dir in self.config.games.iter().map(|g| g.dir()) {
-            if !dirs.contains(&dir) && modpack::same_version(&dir) && modpack::is_installed(&dir) {
+            if !dirs.contains(&dir) && modpack::same_version(&dir) && self.has_mod(&dir) {
                 dirs.push(dir);
             }
         }
@@ -90,6 +97,100 @@ impl App {
     /// Mira si lo publicado trae algo nuevo para lo que hay ahora en la biblioteca.
     pub fn offer_update(&mut self) {
         self.update.pending = self.update.release.is_some();
+    }
+
+    /// ¿Tiene la carpeta el mod de la app o uno más nuevo?
+    pub fn has_mod(&self, dir: &Path) -> bool {
+        modpack::is_installed(dir, self.update.records.mod_hash(dir))
+    }
+
+    /// Versión del mod que usa un juego, para mostrarla.
+    pub fn mod_version(&self, game: &Game) -> Option<String> {
+        let name = game.exe.file_name()?.to_string_lossy().into_owned();
+        let text = |v: (u32, u32)| format!("{}.{}", v.0, v.1);
+        if !name.eq_ignore_ascii_case(modpack::MOD_FILE) {
+            return modpack::version_of(&name).map(text)
+        }
+        let (dir, records) = (game.dir(), &self.update.records);
+        match modpack::installed(&dir, records.mod_hash(&dir)) {
+            Installed::Current => Some(text(modpack::MOD_VERSION)),
+            Installed::Old => modpack::published(&modpack::exe_hash(&game.exe)?).map(text),
+            Installed::Newer => records.mod_version(&dir).map(Into::into),
+            _ => None,
+        }
+    }
+
+    /// Apunta las carpetas de la biblioteca con un mod más viejo que el de la app, para ponérselo solo.
+    /// En modo autor no: ahí conviven varios exe a propósito.
+    pub fn queue_upgrades(&mut self) {
+        if self.author {
+            return
+        }
+        self.tidy = true;
+        for game in &self.config.games {
+            let dir = game.dir();
+            if modpack::is_outdated(game, self.update.records.mod_hash(&dir)) && game.exe.is_file() && !self.upgrades.contains(&dir) && modpack::same_version(&dir) {
+                self.upgrades.push(dir);
+            }
+        }
+    }
+
+    /// Pone el mod nuevo en la siguiente carpeta apuntada y, al acabar, aparta los exe viejos. Espera a que no se juegue.
+    pub fn poll_upgrades(&mut self, ctx: &egui::Context) {
+        if (self.upgrades.is_empty() && !self.tidy) || self.installing.is_some() || self.running.is_some() || self.update.is_open() {
+            return
+        }
+        if self.next_look.is_some_and(|t| Instant::now() < t) {
+            return ctx.request_repaint_after(Duration::from_millis(500))
+        }
+        if self.game_is_open() {
+            self.next_look = Some(Instant::now() + Duration::from_secs(3));
+            return ctx.request_repaint_after(Duration::from_secs(3))
+        }
+        self.next_look = None;
+        if !self.upgrades.is_empty() {
+            let dir = self.upgrades.remove(0);
+            return self.start_install(dir)
+        }
+        self.tidy = false;
+        self.retire_old_mods();
+    }
+
+    fn retire_old_mods(&mut self) {
+        let mut dirs: Vec<PathBuf> = Vec::new();
+        for dir in self.config.games.iter().map(|g| g.dir()) {
+            if !dirs.contains(&dir) && modpack::same_version(&dir) {
+                dirs.push(dir);
+            }
+        }
+        let root = actualizar::backup_root();
+        for (i, dir) in dirs.iter().enumerate() {
+            let hash = self.update.records.mod_hash(dir);
+            match modpack::retire_old(dir, &self.config.games, hash, &actualizar::backup_of(&root, i, dir)) {
+                Ok(0) => {},
+                Ok(_) => self.info(format!("Mod actualizado. El anterior se guardó en {}.", root.display())),
+                Err(e) => self.fail(e),
+            }
+        }
+    }
+
+    /// La carpeta tiene el contenido que va dentro de la app: que no se lo vuelva a ofrecer.
+    pub fn note_own_content(&mut self, dir: &Path) {
+        if self.update.records.at_least(dir, modpack::CONTENT_VERSION) {
+            if let Err(e) = self.update.records.save() {
+                self.fail(e);
+            }
+        }
+    }
+
+    /// Los juegos de esa carpeta pasan al exe del mod recién puesto.
+    pub fn use_mod(&mut self, dir: &Path) {
+        // si es más nuevo que el de la app, como mínimo es de su versión
+        let ours = matches!(modpack::installed(dir, self.update.records.mod_hash(dir)), Installed::Current | Installed::Newer);
+        if ours && modpack::use_mod(&mut self.config.games, &mut self.selected, dir, modpack::MOD_VERSION, |g| saves::list_backups(g).len()) {
+            self.save_config();
+        }
+        self.refresh_saves();
     }
 
     /// ¿Está abierto el juego? También si se abrió desde otra ventana del launcher o sin él.
@@ -125,10 +226,13 @@ impl App {
                 }
             }
         }
-        let free = !self.update.is_open() && self.running.is_none() && self.installing.is_none() && self.exporting.is_none() && self.confirm.is_none();
+        let free = !self.update.is_open() && self.running.is_none() && self.installing.is_none() && self.upgrades.is_empty() && self.exporting.is_none() && self.confirm.is_none();
         if self.update.pending && free && self.crash_log.is_none() {
             self.update.pending = false;
             let dirs = self.update_dirs();
+            for dir in dirs.iter().filter(|d| modpack::has_current(d)) {
+                self.note_own_content(dir);
+            }
             let offer = self.update.release.as_ref().and_then(|r| Offer::new(r, APP_VERSION, &dirs, &self.update.records));
             if let Some(offer) = offer {
                 self.update.step = Step::Offer(offer);
@@ -158,7 +262,10 @@ impl App {
                 Err(TryRecvError::Disconnected) => self.update.step = Step::Message(cut()),
                 Ok((ready, records, applied)) => {
                     self.update.records = records;
-                    self.use_new_mod(&ready, &applied);
+                    for dir in &applied.dirs {
+                        self.use_mod(dir);
+                    }
+                    self.tidy = !self.author;
                     let backup = applied.backup.map(|b| format!(" Lo reemplazado está en {}.", b.display())).unwrap_or_default();
                     match applied.error {
                         Some(e) => self.update.step = Step::Message(format!("{e}{backup}")),
@@ -205,29 +312,6 @@ impl App {
             let applied = actualizar::apply_all(ready.content.as_ref().unwrap(), keep_own, &mut records);
             (ready, records, applied)
         }));
-    }
-
-    /// El exe nuevo del mod pasa a ser el de la biblioteca. El anterior se queda en la carpeta.
-    fn use_new_mod(&mut self, ready: &Ready, applied: &Applied) {
-        let Some(content) = &ready.content else { return };
-        let name = &content.manifest.mod_exe;
-        let version = modpack::version_of(name);
-        for game in &mut self.config.games {
-            let dir = game.dir();
-            let new = dir.join(name);
-            let current = game.exe.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            // solo si jugaba con el mod: quien importó aparte el exe original lo conserva
-            let older = modpack::version_of(&current).is_some_and(|v| Some(v) < version);
-            if applied.dirs.contains(&dir) && older && new.is_file() {
-                let id = game.backup_id();
-                if Some(game.name.as_str()) == current.strip_suffix(".exe") {
-                    game.name = name.trim_end_matches(".exe").into();
-                }
-                (game.exe, game.id) = (new, Some(id));
-            }
-        }
-        self.save_config();
-        self.refresh_saves();
     }
 
     fn start_launcher(&mut self, mut ready: Ready) {

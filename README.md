@@ -21,7 +21,7 @@ No uses el botón verde **Code > Download ZIP**: eso baja el código fuente, no 
 ### Qué trae ese archivo
 
 - El launcher, con el motor que abre el juego. No hay que instalar nada más.
-- El mod v10.22.
+- El mod v10.24. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
 - Los 8 Pokémon nuevos, con sus sprites, versión shiny y sonidos.
 - Las 6 megapiedras nuevas y la tienda de Puntos de Batalla.
 - Los mapas del mapa en vivo.
@@ -70,6 +70,13 @@ Get-FileHash "ReloadedPlayer-Windows10-11.exe"
 
 Las megapiedras se compran con Puntos de Batalla, a 64 PB cada una. En combate, la megaevolución se activa con la tecla **K**.
 
+## Dinamax y Gigamax
+
+Necesitas la Maximuñequera, y que el Pokémon lleve el Cristal Dinamax o tenga activada su preferencia de Dinamax. Entonces, con la tecla **K**:
+
+- **En combate:** suben sus PS y sus ataques pasan a ser movimientos Max o Gigamax.
+- **Fuera del combate:** el Pokémon que te sigue crece, y con otra **K** vuelve a su tamaño. Es solo visual.
+
 ## Renovada o Legacy
 
 En **Biblioteca** y en **Opciones** puedes elegir la versión del juego:
@@ -105,7 +112,9 @@ El launcher se actualiza solo. Al abrirlo, mira en esta página si hay algo nuev
 - **Launcher nuevo:** se descarga y reemplaza al anterior.
 - **Contenido nuevo** (mod, Pokémon, megapiedras, tienda): se descarga aparte y se instala en tu juego.
 
-Nada se instala sin que pulses **Actualizar**. Los archivos que se cambian se guardan antes en una copia, y tus partidas y opciones no se tocan. Sin internet, el launcher funciona igual.
+El mod nuevo reemplaza al anterior. Si el launcher trae un mod más nuevo que el de tu juego, lo pone solo al abrirse y guarda el anterior en `ReloadedPlayer_datos\copias_contenido`. Los estados rápidos (Ctrl + S) hechos con el mod anterior no sirven con el nuevo; las partidas normales sí.
+
+Nada se descarga sin que pulses **Actualizar**. Los archivos que se cambian se guardan antes en una copia, y tus partidas y opciones no se tocan. Sin internet, el launcher funciona igual.
 
 Si prefieres hacerlo a mano, descarga el launcher nuevo y ponlo en la misma carpeta que el anterior.
 

@@ -39,6 +39,15 @@ def run(name, args, cwd, e):
     return code
 
 
+def clean_exe(name, exe):
+    """El exe no lleva la carpeta del usuario. Una biblioteca de C++ compilada antes sin CL la conserva: cargo clean -p."""
+    data = exe.read_bytes().lower()
+    if any(HOME.lower().encode(e) in data for e in ("utf-8", "utf-16le")):
+        print(name, f"FALLO: {exe} lleva dentro {HOME}", flush=True)
+        return 1
+    return 0
+
+
 def emulator(win7, arch):
     target = ROOT / "OpenGMK/target" / ("win7" if win7 else "win10")
     return target, target / f"{arch}-pc-windows-msvc/release/gm8emulator.exe"
@@ -54,7 +63,7 @@ def build_emulator(b):
     if win7 and arch == "i686":
         target = target.with_name("win7-32")
     code = run("emulador_" + name, ["-p", "gm8emulator", "--target", f"{arch}-pc-windows-msvc"], ROOT / "OpenGMK", env(arch, CARGO_TARGET_DIR=str(target)))
-    return code
+    return code or clean_exe("emulador_" + name, emulator_exe(win7, arch))
 
 
 def emulator_exe(win7, arch):
@@ -70,7 +79,8 @@ def build_launcher(b):
     if win7:
         e["RUSTC_BOOTSTRAP"] = "1"
         args += ["-Z", "build-std=std,panic_abort,panic_unwind"]
-    return run("launcher_" + name, args, ROOT / "app", e)
+    exe = target / f"{arch}-{'win7' if win7 else 'pc'}-windows-msvc/release/reloaded-player.exe"
+    return run("launcher_" + name, args, ROOT / "app", e) or clean_exe("launcher_" + name, exe)
 
 
 if __name__ == "__main__":

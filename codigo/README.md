@@ -10,7 +10,7 @@ Licencia GPL-2.0 (`OpenGMK/LICENCE.md`).
 
 El juego y sus archivos no están en el repositorio. Para compilar el launcher, pon en esta carpeta:
 
-- `Pokemon Reloaded 1.9.3.2/`: la carpeta del juego con el mod instalado. Basta con importar tu juego original en el launcher publicado y copiarla aquí. El launcher lleva dentro el exe del mod, `data/minimapas`, los Fakemon, los objetos nuevos, `data/mod_guia.txt` y `data/tienda_pb.txt`, y usa `data/text/es/txt_dialog.dll` para reconocer la versión. La lista exacta está en `app/build.rs`.
+- `Pokemon Reloaded 1.9.3.2/`: la carpeta del juego con el mod instalado. Basta con importar tu juego original en el launcher publicado, copiarla aquí y poner a `Pokemon Reloaded Mod.exe` el nombre que dice `MOD_EXE` en `app/build.rs`. El launcher lleva dentro el exe del mod, `data/minimapas`, los Fakemon, los objetos nuevos, `data/mod_guia.txt` y `data/tienda_pb.txt`, y usa `data/text/es/txt_dialog.dll` para reconocer la versión. La lista exacta está en `app/build.rs`.
 
 Opcionales, sacados del juego y de su versión Online. Sin ellos se compila igual:
 

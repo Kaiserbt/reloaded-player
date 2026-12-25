@@ -22,6 +22,8 @@ struct Group {
     pos: [f32; 2],
     /// From the first corner to the middle: changes sign when a picture is mirrored.
     span: [f32; 2],
+    /// From the first corner to the second: changes when a shape gets bigger or smaller around its middle.
+    edge: [f32; 2],
     look: ([u32; 2], [u32; 4], usize),
 }
 
@@ -210,7 +212,9 @@ impl Smooth {
             if owner != STATIC {
                 let part = &vertices[start..end];
                 let middle = |i: usize| part.iter().map(|p| p.pos[i]).sum::<f32>() / part.len() as f32;
+                let second = part.get(1).unwrap_or(v);
                 list.push(Group {
+                    edge: [second.pos[0] - v.pos[0], second.pos[1] - v.pos[1]],
                     span: [middle(0) - v.pos[0], middle(1) - v.pos[1]],
                     pos: [v.pos[0], v.pos[1]],
                     look: (v.tex_coord.map(f32::to_bits), v.atlas_xywh.map(f32::to_bits), end - start),
@@ -260,7 +264,8 @@ impl Frame {
         if let (Some(now), Some(old)) = (self.groups.get(&owner), previous.groups.get(&owner)) {
             if let (Some(a), Some(b)) = (now.get(index), old.get(index)) {
                 let moved = [b.pos[0] - a.pos[0], b.pos[1] - a.pos[1]];
-                if near(moved, camera) || near(moved, [0.0; 2]) || (now.len() == old.len() && a.look == b.look && near(a.span, b.span)) {
+                let same = now.len() == old.len() && a.look == b.look && near(a.span, b.span) && near(a.edge, b.edge);
+                if near(moved, camera) || near(moved, [0.0; 2]) || same {
                     return half(moved, scale).unwrap_or_default()
                 }
             }
