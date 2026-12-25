@@ -69,7 +69,7 @@ enum Export {
 }
 
 /// Versión de Reloaded Player, abajo a la derecha (súbela en cada entrega).
-const APP_VERSION: &str = "v1.19";
+const APP_VERSION: &str = "v1.19.1";
 
 /// Para qué se abre el emulador.
 #[derive(Clone)]

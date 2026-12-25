@@ -65,10 +65,14 @@ pub struct Options {
     /// Menús del juego dibujados en Rust con aspecto nuevo (por ahora, el del equipo).
     pub modern_menus: bool,
     /// Letra de los textos del juego (una de FONTS).
+    #[serde(default)]
     pub font: String,
     /// Opción de versiones anteriores: false = letra original. Solo se lee.
     #[serde(skip_serializing)]
     pub new_letters: Option<bool>,
+    /// Aspecto de fábrica con el que se creó o al que ya se pasó (ver LOOK). Sin él, es de antes de la v1.19.1.
+    #[serde(default)]
+    pub look_version: u32,
     /// Tecla de cada botón del mando, en el orden de PAD_BUTTONS (0 = ninguna).
     pub gamepad: [u8; 12],
 }
@@ -76,7 +80,7 @@ pub struct Options {
 /// Letras que se pueden elegir: nombre para el emulador y texto en Opciones.
 pub const FONTS: [(&str, &str); 8] = [
     ("original", "Original del juego"),
-    ("tahoma", "Tahoma con borde (la actual)"),
+    ("tahoma", "Tahoma con borde"),
     ("tahoma-plain", "Tahoma sin borde"),
     ("verdana", "Verdana"),
     ("arial", "Arial"),
@@ -110,12 +114,15 @@ pub fn pad_keys() -> impl Iterator<Item = u8> {
     [0, 0x09, 0x0D, 0x10, 0x11, 0x1B, 0x20, 0x21, 0x22].into_iter().chain(b'A'..=b'Z').chain(b'0'..=b'9').chain(0x70..=0x7B)
 }
 
+/// Número del aspecto de fábrica actual: nitidez, movimiento suave y Segoe UI encendidos (v1.19.1).
+const LOOK: u32 = 1;
+
 /// Versión para Windows 7: empieza con el mapa en vivo apagado (se puede activar en Opciones).
 pub const LITE: bool = cfg!(target_vendor = "win7");
 
 impl Default for Options {
     fn default() -> Self {
-        Self { emulator: PathBuf::new(), backup_before_play: true, max_auto_backups: 10, classic: false, livemap: !LITE, smooth: false, sharp: false, modern_menus: true, font: String::new(), new_letters: None, gamepad: PAD_DEFAULT }
+        Self { emulator: PathBuf::new(), backup_before_play: true, max_auto_backups: 10, classic: false, livemap: !LITE, smooth: !LITE, sharp: true, modern_menus: true, font: "segoe".into(), new_letters: None, look_version: LOOK, gamepad: PAD_DEFAULT }
     }
 }
 
@@ -166,6 +173,15 @@ impl Config {
     fn parse(json: &str) -> Self {
         let mut config: Self = serde_json::from_str(json).unwrap_or_default();
         let o = &mut config.options;
+        // una sola vez: quien seguía con el aspecto de fábrica de antes pasa al nuevo; cualquier otro se respeta
+        let old = (o.font.as_str(), o.sharp, o.smooth, o.modern_menus, o.livemap) == ("tahoma", false, false, true, !LITE);
+        if o.look_version < LOOK {
+            if old {
+                let new = Options::default();
+                (o.font, o.sharp, o.smooth) = (new.font, new.sharp, new.smooth);
+            }
+            o.look_version = LOOK;
+        }
         if !FONTS.iter().any(|f| f.0 == o.font) {
             o.font = if o.new_letters == Some(false) { "original" } else { "tahoma" }.into();
         }
@@ -259,9 +275,28 @@ mod tests {
     }
 
     #[test]
+    fn aspecto_de_fabrica() {
+        // sin biblioteca: el nuevo
+        let o = Config::parse("").options;
+        assert!(o.font == "segoe" && o.sharp && o.smooth == !LITE && o.modern_menus && o.livemap == !LITE && !o.classic);
+        // la que deja la v1.19 al importar pasa al nuevo, una sola vez
+        let v119 = format!(r#"{{"options":{{"classic":false,"font":"tahoma","sharp":false,"smooth":false,"modern_menus":true,"livemap":{}}}}}"#, !LITE);
+        let mut c = Config::parse(&v119);
+        assert!(c.options.font == "segoe" && c.options.sharp && c.options.smooth == !LITE);
+        (c.options.font, c.options.sharp, c.options.smooth) = ("tahoma".into(), false, false);
+        let o = Config::parse(&serde_json::to_string(&c).unwrap()).options;
+        assert!(o.font == "tahoma" && !o.sharp && !o.smooth);
+        // cualquier otra combinación se queda igual
+        for (from, to) in [("\"font\":\"tahoma\"", "\"font\":\"arial\""), ("\"smooth\":false", "\"smooth\":true"), ("\"modern_menus\":true", "\"modern_menus\":false")] {
+            let o = Config::parse(&v119.replace(from, to)).options;
+            assert!(!o.sharp && o.font != "segoe", "{to}");
+        }
+    }
+
+    #[test]
     fn letra_elegida() {
         let font = |json: &str| Config::parse(json).options.font;
-        assert_eq!(font(""), "tahoma");
+        assert_eq!(font(""), "segoe");
         assert_eq!(font(r#"{"options":{"new_letters":true}}"#), "tahoma");
         assert_eq!(font(r#"{"options":{"new_letters":false}}"#), "original");
         assert_eq!(font(r#"{"options":{"font":"otra"}}"#), "tahoma");
