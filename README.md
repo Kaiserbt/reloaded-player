@@ -13,6 +13,12 @@ Incluye el mod v10.40.
 - Equipo y objetos competitivos en F3, dentro del PC portátil.
 - El juego ya no se cierra al cambiar la salida de audio.
 
+## Guías
+
+- [Guía del mod](GUIA_MOD.md): qué trae el mod y cómo usar el menú F3, Dinamax, la dificultad y los equipos competitivos.
+- [Guía del launcher](GUIA_LAUNCHER.md): cada pestaña y opción que ves como jugador, partidas, copias y estados rápidos.
+- [Atajos de teclado](ATAJOS.md): las teclas del launcher, del juego y del mod.
+
 ## Descargar
 
 Todo se descarga desde **[Releases](../../releases/latest)**. Elige **un solo archivo**, el de tu Windows:

@@ -1,0 +1,76 @@
+# Atajos de teclado
+
+Esta página lista las teclas que usan el juego, el mod y el launcher. Son las que vienen de fábrica.
+
+## Launcher (durante el juego)
+
+Estas teclas las atiende el launcher. Funcionan mientras el juego está abierto.
+
+| Tecla | Qué hace |
+|---|---|
+| Alt + Enter | Pantalla completa o ventana |
+| Ctrl + S | Guarda un estado rápido |
+| Ctrl + L | Vuelve al estado rápido |
+| Ctrl + 1 a Ctrl + 5 | Guarda un estado rápido numerado |
+| Alt + 1 a Alt + 5 | Carga un estado rápido numerado |
+| Ctrl + M | Muestra u oculta el mapa en vivo |
+| Tab (mantener) | Avance rápido, cuatro veces más rápido |
+
+Los estados rápidos se explican en la [guía del launcher](GUIA_LAUNCHER.md#estados-rápidos).
+
+## Mando
+
+El mando (compatible con Xbox) funciona como teclado. Cada botón se puede cambiar en **Opciones**, en la sección **Mando**. También puedes poner el avance rápido en un botón.
+
+## Juego
+
+Son las teclas que vienen de fábrica en el juego. Las flechas mueven al personaje y hacen que te desplaces por los menús.
+
+### Movimiento y menús
+
+| Tecla | Qué hace |
+|---|---|
+| Flechas | Mover, y moverse por los menús |
+| Z | Aceptar o confirmar |
+| X | Cancelar o volver |
+| Enter | Entrar en el menú principal o confirmar |
+| Esc | Salir |
+
+### Menús del juego
+
+| Tecla | Qué hace |
+|---|---|
+| Espacio | Menú de Pokémon |
+| O | Mochila |
+| P | Ficha del entrenador |
+| Q | Misiones |
+| L | Áreas |
+| F12 | Pokédex |
+| 0 | Comandos |
+| F1 | Ayuda |
+| F11 | Opciones |
+| F | Buscar en la mochila y en el PC |
+
+### Partida y pantalla
+
+| Tecla | Qué hace |
+|---|---|
+| F2 | Reiniciar |
+| F4 | Pantalla completa |
+| F5 | Guardar la partida |
+| F6 | Cargar la partida |
+| F7 | Escalado |
+| F9 | Captura de pantalla |
+| F10 | Sonido |
+
+## Mod
+
+| Tecla | Qué hace |
+|---|---|
+| F3 | Abre el menú del mod |
+| K | Dinamax, Gigamax o megaevolución (ver la [guía del mod](GUIA_MOD.md#dinamax-gigamax-y-megaevoluciones)) |
+| Shift + Z | Activa o quita la cámara al doble |
+
+## Notas
+
+- Ctrl y Alt se usan para los atajos del launcher, así que el juego no los ve. Por eso F1 a F12 siguen siendo del juego.
