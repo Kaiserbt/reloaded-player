@@ -36,6 +36,15 @@ Son las teclas que vienen de fábrica en el juego. Las flechas mueven al persona
 | Enter | Entrar en el menú principal o confirmar |
 | Esc | Salir |
 
+### Acciones
+
+| Tecla | Qué hace |
+|---|---|
+| T | Hablar |
+| Y | Hablar personal |
+| R | Exclamación |
+| E | Configurar exclamación |
+
 ### Menús del juego
 
 | Tecla | Qué hace |
@@ -68,8 +77,9 @@ Son las teclas que vienen de fábrica en el juego. Las flechas mueven al persona
 | Tecla | Qué hace |
 |---|---|
 | F3 | Abre el menú del mod |
-| K | Dinamax, Gigamax o megaevolución (ver la [guía del mod](GUIA_MOD.md#dinamax-gigamax-y-megaevoluciones)) |
-| Shift + Z | Activa o quita la cámara al doble |
+| M | En combate: activa megaevolución, Z, Dinamax, Gigamax o Teracristalización (ver la [guía del mod](GUIA_MOD.md#dinamax-gigamax-megaevoluciones-y-teracristalización)) |
+| K | Fuera del combate: megaevoluciona o quita la megaevolución (o Dinamax/Gigamax) al Pokémon que te sigue |
+| Shift + Z | Restablece la cámara original (la vista predeterminada es alejada x2) |
 
 ## Notas
 

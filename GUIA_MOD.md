@@ -14,7 +14,7 @@ El mod es un cambio sobre **Pokémon Reloaded 1.9.3.2**. Añade:
 - Dinamax, Gigamax y Teracristalización, para ti y para los entrenadores.
 - Opciones de dificultad para las batallas contra rivales.
 - Equipos y objetos competitivos, para armar tu equipo sin tener que ir a buscar cada Pokémon.
-- Cambios visuales: puedes jugar con un Pokémon como protagonista, y la cámara puede acercarse al doble.
+- Cambios visuales: puedes jugar con un Pokémon como protagonista, y la vista predeterminada muestra el doble de terreno (alejada x2).
 
 El mod no incluye el juego original. Necesitas tu propia copia de *Pokémon Reloaded 1.9.3.2*.
 
@@ -36,7 +36,7 @@ Pulsa **F3** durante el juego. Aparece el menú principal con 11 secciones:
 | 8 | Skin de la protagonista | Cambiar tu personaje o jugar como un Pokémon |
 | 9 | Guía y ayuda | Guía de la historia, legendarios, cristales Z y megapiedras |
 | 10 | Frente de Batalla | Ganar retos del Frente de Batalla |
-| 11 | Súper crianza | Huevos con IVs perfectos |
+| 11 | Súper crianza | Activa o quita la súper crianza |
 
 Las secciones siguen la misma lógica: eliges una opción de la lista y el menú te pide lo que falte (un número, un nombre, un Pokémon de la lista).
 
@@ -186,22 +186,36 @@ Elige el edificio del Frente de Batalla y marca la victoria:
 
 ### 11. Súper crianza
 
-Cambia la crianza para que los huevos salgan con IVs perfectos:
+La opción 11 del menú del mod **solo activa o desactiva** la súper crianza. Con ella activa, los huevos nacen con los IVs y NTVs al máximo. Se guarda con la partida.
 
-1. **Activar o quitar** en un Pokémon del equipo.
-2. **Ver la lista** de Pokémon con la crianza activa.
-3. **Quitar todos**: desactiva la crianza en todos.
-
-## Dinamax, Gigamax y megaevoluciones
+## Dinamax, Gigamax, megaevoluciones y Teracristalización
 
 ### Tu Pokémon
 
-Necesitas la **Maximuñequera**, y que el Pokémon lleve el **Cristal Dinamax** o tenga activada su preferencia de Dinamax. Entonces, con la tecla **K**:
+Estas mecánicas se activan con dos teclas, según estés o no en combate:
+
+- **M en combate**: activa la mecánica del Pokémon que está luchando. Cuál usa depende de lo que lleve equipado: con una megapiedra, un Cristal Z o un Cristal Dinamax, la que corresponda a ese objeto. Sin ningún objeto de esos, usa la **Teracristalización**. Si tiene activada la preferencia de Dinamax, la convierte en Dinamax.
+- **K fuera del combate**: megaevoluciona o quita la megaevolución al Pokémon que te sigue. Lo mismo con Dinamax o Gigamax.
+
+Para Dinamax necesitas la **Maximuñequera**, y que el Pokémon lleve el **Cristal Dinamax** o tenga activada su preferencia de Dinamax. Entonces:
 
 - **En combate**: sube sus PS y sus ataques pasan a ser movimientos Max o Gigamax. El panel de combate y la ficha muestran el nombre, el tipo, la potencia y el coste de PP de esos movimientos. En Gigamax también se ve la imagen Gigamax en la ficha. Los ataques guardados no cambian.
 - **Fuera del combate**: el Pokémon que te sigue crece, y con otra **K** vuelve a su tamaño. Es solo visual y no se guarda en la partida. Con el Gigamax activado, cambia de forma. En interiores, las formas Gigamax demasiado grandes no se muestran.
 
-Las megapiedras también se activan con la tecla **K** en combate. Las megapiedras nuevas se compran en la tienda de Puntos de Batalla, a 64 PB cada una.
+Las megapiedras se activan con **M** en combate y con **K** fuera de combate. Las megapiedras nuevas se compran en la tienda de Puntos de Batalla, a 64 PB cada una.
+
+### Teracristalización
+
+La Teracristalización cambia el tipo del Pokémon durante una batalla.
+
+- **Cómo se consigue**: con el **Teraorbe** o con el **Megaaro**. En la historia, Magnolia te da el Teraorbe, en relación con la Isla Supernova y el lago del Bosque Cristalino.
+- **Cómo se activa**: pulsa **M** en combate con un Pokémon que no lleve megapiedra, Cristal Z ni Cristal Dinamax. Solo se puede una vez por combate, y dura hasta que termina la batalla.
+- **Tipo**: el Pokémon pasa a tener solo su **teratipo**, y su defensa cambia según ese tipo.
+- **Ataques de su teratipo**: hacen x1.5 de daño. Si el Pokémon ya era de ese tipo, hacen x2 (x2.25 con Adaptabilidad). Los que tengan menos de 60 de potencia suben a 60.
+- **Ataques de sus tipos originales**: mantienen el x1.5.
+- **Teratipo**: por defecto es el primer tipo del Pokémon. Con el Megaaro, un Teralito equipado lo fija solo para esa batalla. Usar 50 Teralitos de la mochila lo cambia para siempre.
+- **Teraexplosión** (movimiento): usa el teratipo del Pokémon, con potencia 80 (100 si es Estelar). Usa el más alto entre Ataque y Ataque Especial.
+- **Estelar**: los tipos defensivos no cambian. El primer ataque de cada tipo recibe un refuerzo (x2 si es de su tipo original, x1.2 si es de otro tipo). Los ataques Estelar hacen x2 contra rivales teracristalizados.
 
 ### Los entrenadores
 
@@ -210,6 +224,7 @@ Con dificultad alta (Más difícil o Muy difícil), los entrenadores pueden usar
 - El as del equipo usa una sola mecánica por pelea. Tiene prioridad la megaevolución, luego la Gigamax, luego la Tera y luego la Dinamax.
 - Si no tiene un tipo Tera útil, usa Dinamax al cabo de unos segundos. La espera depende de la dificultad del juego: 10 s en Fácil y Normal, 7 s en Difícil, 4 s en Profesional, Extrema y Maestro.
 - El tipo Tera del rival sale de los ataques que le hacen más daño a tu Pokémon y que no lo dejan más débil.
+- Los entrenadores importantes también pueden teracristalizar.
 
 ## Dificultad de combate
 
@@ -241,7 +256,7 @@ Las formas nuevas y los Fakemon aparecen en la Pokédex. Cada Pokémon nuevo tie
 
 ## Cambios visuales y de juego
 
-- **Cámara al doble**: con **Shift+Z** la cámara se acerca al doble en las salas donde se camina. Las interfaces se escalan para que se vean bien.
+- **Vista alejada x2**: la vista predeterminada muestra el doble de terreno. Es un alejamiento doble, no una ampliación. Con **Shift+Z** se restablece la cámara original. Las interfaces se escalan para que se vean bien.
 - **Minimapa**: muestra imágenes reales del mapa.
 - **Mapa en vivo**: un mapa que se ve arriba a la derecha. Se muestra u oculta con Ctrl+M en el launcher.
 - **Menús y letra**: los menús nuevos del combate, el equipo, la mochila, las tiendas y la Pokédex son del launcher, no del mod. Puedes apagarlos en Opciones del launcher.
@@ -256,4 +271,3 @@ La tienda de PB vende objetos y megapiedras. Los precios se pueden cambiar con e
 
 - No incluye el juego original. Necesitas tu propia copia de *Pokémon Reloaded 1.9.3.2*.
 - No incluye partidas guardadas.
-- La Teracristalización activada por el jugador no está documentada aquí, porque no está confirmada en el juego.

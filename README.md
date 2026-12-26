@@ -83,14 +83,13 @@ Get-FileHash "ReloadedPlayer-Windows10-11.exe"
 | Gengar Codixel | Forma nueva, desde el menú del mod (F3) |
 | Dusknoir Variante | Forma nueva, desde el menú del mod (F3) |
 
-Las megapiedras se compran con Puntos de Batalla, a 64 PB cada una. En combate, la megaevolución se activa con la tecla **K**.
+Las megapiedras se compran con Puntos de Batalla, a 64 PB cada una. En combate se activa con la tecla **M**. Fuera de combate, con **K** megaevolucionas o quitas la megaevolución al Pokémon que te sigue.
 
-## Dinamax y Gigamax
+## Dinamax, Gigamax y Teracristalización
 
-Necesitas la Maximuñequera, y que el Pokémon lleve el Cristal Dinamax o tenga activada su preferencia de Dinamax. Entonces, con la tecla **K**:
+Con la tecla **M** en combate activas Dinamax, Gigamax o Teracristalización, según lo que lleve el Pokémon. Para Dinamax necesitas la Maximuñequera, y que el Pokémon lleve el Cristal Dinamax o tenga activada su preferencia de Dinamax. Fuera de combate, con **K**, el Pokémon que te sigue crece o vuelve a su tamaño. Es solo visual.
 
-- **En combate:** suben sus PS y sus ataques pasan a ser movimientos Max o Gigamax. El panel de combate y la ficha muestran esos movimientos y su coste de PP.
-- **Fuera del combate:** el Pokémon que te sigue crece, y con otra **K** vuelve a su tamaño. Es solo visual.
+La guía completa, con cómo funciona la Teracristalización, está en [GUIA_MOD.md](GUIA_MOD.md).
 
 ## Renovada o Legacy
 
