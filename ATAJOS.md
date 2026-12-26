@@ -52,11 +52,10 @@ Son las teclas que vienen de fábrica en el juego. Las flechas mueven al persona
 | Espacio | Menú de Pokémon |
 | O | Mochila |
 | P | Ficha del entrenador |
-| Q | Misiones |
+| Q | Abre el cuaderno de guías |
 | L | Áreas |
 | F12 | Pokédex |
 | 0 | Comandos |
-| F1 | Ayuda |
 | F11 | Opciones |
 | F | Buscar en la mochila y en el PC |
 
@@ -80,7 +79,12 @@ Son las teclas que vienen de fábrica en el juego. Las flechas mueven al persona
 | M | En combate: activa megaevolución, Z, Dinamax, Gigamax o Teracristalización (ver la [guía del mod](GUIA_MOD.md#dinamax-gigamax-megaevoluciones-y-teracristalización)) |
 | K | Fuera del combate: megaevoluciona o quita la megaevolución (o Dinamax/Gigamax) al Pokémon que te sigue |
 | Shift + Z | Restablece la cámara original (la vista predeterminada es alejada x2) |
+| G | Cura tu equipo en cualquier lugar, en combate o fuera de batalla |
+| S | Dentro del cuaderno de guías: sigue una estela hacia el objetivo. Fuera del cuaderno: alterna entre colonia, raro, súper raro o desactivado |
+| J | Te teletransporta a una célula Z si hay una disponible en el mapa donde estás. Si no hay ninguna, no hace nada |
+| U | Activa o desactiva el modo que debilita a los Pokémon enemigos en cuanto salen. Pulsa U otra vez para desactivarlo |
 
 ## Notas
 
-- Ctrl y Alt se usan para los atajos del launcher, así que el juego no los ve. Por eso F1 a F12 siguen siendo del juego.
+- Ctrl y Alt se usan para los atajos del launcher, así que el juego no los ve. Por eso F2 a F12 siguen siendo del juego.
+- La tecla F1 ya no hace nada, por eso no aparece en la lista.

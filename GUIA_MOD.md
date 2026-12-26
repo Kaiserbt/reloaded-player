@@ -9,6 +9,7 @@ Si buscas las teclas, mira [ATAJOS.md](ATAJOS.md). Si buscas cómo usar el progr
 El mod es un cambio sobre **Pokémon Reloaded 1.9.3.2**. Añade:
 
 - Un menú propio con la tecla **F3**, con opciones para el jugador.
+- Teclas nuevas: **Q** abre el cuaderno de guías; **S** sigue una estela dentro del cuaderno, y fuera de él alterna colonia, raro, súper raro o desactivado; **J** te teletransporta a una célula Z si hay una en el mapa; **U** activa o desactiva el debilitamiento de los Pokémon enemigos al salir; **G** cura tu equipo en cualquier lugar. La lista completa está en [ATAJOS.md](ATAJOS.md).
 - Pokémon nuevos (Fakemon) y megaevoluciones nuevas.
 - Megapiedras nuevas y una tienda de Puntos de Batalla (PB) que vende objetos y megapiedras.
 - Dinamax, Gigamax y Teracristalización, para ti y para los entrenadores.
