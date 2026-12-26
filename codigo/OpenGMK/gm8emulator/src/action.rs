@@ -122,6 +122,26 @@ impl std::fmt::Debug for GmlBody {
 }
 
 impl Tree {
+    /// Goes through all the compiled code in this tree.
+    pub fn visit_code(
+        &mut self,
+        mut node: impl FnMut(&mut Node),
+        mut code: impl FnMut(&mut Rc<[Instruction]>),
+    ) {
+        for action in &mut self.0 {
+            match &mut action.body {
+                Body::Normal { args, body, .. } => {
+                    args.iter_mut().for_each(&mut node);
+                    if let GmlBody::Code(c) = body {
+                        code(c);
+                    }
+                },
+                Body::Repeat { count } => node(count),
+                Body::Else | Body::BlockBegin | Body::BlockEnd | Body::Comment | Body::Exit => (),
+            }
+        }
+    }
+
     /// Turn a list of gm8exe CodeActions into an Action tree.
     pub fn from_list(list: &[CodeAction], compiler: &mut Compiler) -> Result<Self, String> {
         let mut output = Vec::new();

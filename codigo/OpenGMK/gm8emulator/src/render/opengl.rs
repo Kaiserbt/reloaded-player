@@ -946,6 +946,10 @@ impl RendererTrait for RendererImpl {
         self
     }
 
+    fn stock_counts(&self) -> (u32, usize) {
+        (self.stock_atlas_count, self.stock_texture_count)
+    }
+
     fn max_texture_size(&self) -> u32 {
         let mut size: GLint = 0;
         unsafe {

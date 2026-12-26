@@ -186,6 +186,8 @@ pub struct Renderer(Box<dyn RendererTrait>);
 pub trait RendererTrait {
     fn as_any(&self) -> &dyn Any;
     fn max_texture_size(&self) -> u32;
+    /// How many atlases and textures come from the game's file.
+    fn stock_counts(&self) -> (u32, usize);
     fn push_atlases(&mut self, atl: atlas::AtlasBuilder) -> Result<(), String>;
     fn upload_sprite(
         &mut self,
@@ -580,6 +582,26 @@ impl Renderer {
 
     pub fn max_texture_size(&self) -> u32 {
         self.0.max_texture_size()
+    }
+
+    pub fn stock_counts(&self) -> (u32, usize) {
+        self.0.stock_counts()
+    }
+
+    /// Whether the textures of a save state are complete and fit each other.
+    pub fn accepts(&self, textures: &[Option<SavedTexture>], state: &RendererState) -> bool {
+        let max = self.max_texture_size() as i32;
+        let (atlases, _) = self.stock_counts();
+        textures.iter().flatten().all(|t| {
+            let pixels = t.width as i64 * t.height as i64;
+            (1..=max).contains(&t.width)
+                && (1..=max).contains(&t.height)
+                && t.pixels.len() as i64 == pixels * 4
+                && t.zbuf.as_ref().map_or(true, |z| z.len() as i64 == pixels)
+        }) && state.texture_rects.iter().flatten().all(|rect| match rect.atlas_id.checked_sub(atlases) {
+            Some(i) => matches!(textures.get(i as usize), Some(Some(_))),
+            None => true,
+        })
     }
 
     pub fn push_atlases(&mut self, atl: atlas::AtlasBuilder) -> Result<(), String> {

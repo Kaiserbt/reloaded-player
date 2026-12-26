@@ -21,7 +21,7 @@ No uses el botón verde **Code > Download ZIP**: eso baja el código fuente, no 
 ### Qué trae ese archivo
 
 - El launcher, con el motor que abre el juego. No hay que instalar nada más.
-- El mod v10.24. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
+- El mod v10.25. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
 - Los 8 Pokémon nuevos, con sus sprites, versión shiny y sonidos.
 - Las 6 megapiedras nuevas y la tienda de Puntos de Batalla.
 - Los mapas del mapa en vivo.
@@ -74,7 +74,7 @@ Las megapiedras se compran con Puntos de Batalla, a 64 PB cada una. En combate, 
 
 Necesitas la Maximuñequera, y que el Pokémon lleve el Cristal Dinamax o tenga activada su preferencia de Dinamax. Entonces, con la tecla **K**:
 
-- **En combate:** suben sus PS y sus ataques pasan a ser movimientos Max o Gigamax.
+- **En combate:** suben sus PS y sus ataques pasan a ser movimientos Max o Gigamax. El panel de combate y la ficha muestran esos movimientos y su coste de PP.
 - **Fuera del combate:** el Pokémon que te sigue crece, y con otra **K** vuelve a su tamaño. Es solo visual.
 
 ## Renovada o Legacy
@@ -99,6 +99,14 @@ Las dos usan las mismas partidas. El cambio se nota al volver a abrir el juego.
 
 También funciona con mando compatible con Xbox. Los botones se cambian en **Opciones**.
 
+## Estados rápidos
+
+- Ctrl + S guarda el momento exacto y Ctrl + L vuelve a él. Hay 5 más: Ctrl + 1 a 5 guardan y Alt + 1 a 5 cargan.
+- Siguen sirviendo al actualizar el mod: vuelves al mismo sitio, con las novedades del mod nuevo.
+- Si el estado es de un combate y de otra versión del mod, el juego te pide pulsar las teclas otra vez para cargarlo.
+- Los que guardaste con un launcher anterior a la v1.19.4 salen en la pestaña **Partidas**: pulsa **Usar con Ctrl+L**.
+- No sustituyen a las partidas: guarda también dentro del juego.
+
 ## Partidas
 
 - Están en la carpeta del juego, en `data\partidas`.
@@ -112,7 +120,7 @@ El launcher se actualiza solo. Al abrirlo, mira en esta página si hay algo nuev
 - **Launcher nuevo:** se descarga y reemplaza al anterior.
 - **Contenido nuevo** (mod, Pokémon, megapiedras, tienda): se descarga aparte y se instala en tu juego.
 
-El mod nuevo reemplaza al anterior. Si el launcher trae un mod más nuevo que el de tu juego, lo pone solo al abrirse y guarda el anterior en `ReloadedPlayer_datos\copias_contenido`. Los estados rápidos (Ctrl + S) hechos con el mod anterior no sirven con el nuevo; las partidas normales sí.
+El mod nuevo reemplaza al anterior. Si el launcher trae un mod más nuevo que el de tu juego, lo pone solo al abrirse y guarda el anterior en `ReloadedPlayer_datos\copias_contenido`. Tus partidas y tus estados rápidos (Ctrl + S) siguen sirviendo después de actualizar, si los estados son del mod v10.22 o posterior.
 
 Nada se descarga sin que pulses **Actualizar**. Los archivos que se cambian se guardan antes en una copia, y tus partidas y opciones no se tocan. Sin internet, el launcher funciona igual.
 

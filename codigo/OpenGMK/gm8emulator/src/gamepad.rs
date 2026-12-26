@@ -30,7 +30,9 @@ struct State {
 }
 
 #[cfg(windows)]
-#[link(name = "xinput9_1_0", kind = "raw-dylib")]
+// in 32 bits the name would be looked up as `_XInputGetState@8`, which the DLL does not have, and nothing would start
+#[cfg_attr(target_arch = "x86", link(name = "xinput9_1_0", kind = "raw-dylib", import_name_type = "undecorated"))]
+#[cfg_attr(not(target_arch = "x86"), link(name = "xinput9_1_0", kind = "raw-dylib"))]
 extern "system" {
     fn XInputGetState(index: u32, state: *mut State) -> u32;
 }

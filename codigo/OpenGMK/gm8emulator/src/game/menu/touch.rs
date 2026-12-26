@@ -13,7 +13,6 @@ const END: &[u8] = b"if(global.touch_show_mouse";
 /// Scripts of the game.
 const JOYSTICK: usize = 7574;
 const ITEM_FADED: usize = 5968;
-const MOVE_NAME: usize = 6648;
 const MOVE_TYPE_NOW: usize = 7069;
 const MOVE_CLASS: usize = 7072;
 const IN_FRONTIER: usize = 7351;
@@ -328,7 +327,8 @@ impl Game {
             }
             let usable = self.value(battle, format!("At1_{}_col", i + 1).as_bytes()) == CAN_USE;
             let alpha = if usable { alpha } else { alpha / 2.0 };
-            let kind = self.call_number(context, MOVE_TYPE_NOW, &[id.into(), 1.into(), active.into()])?;
+            let kind = self.call(context, MOVE_TYPE_NOW, &[id.into(), 1.into(), active.into()])?;
+            let kind = self.max_move(context, active, id, battle::MaxMove::Kind, kind)?.round();
             let class = self.call_number(context, MOVE_CLASS, &[id.into()])?;
             let (x, y) = (x + dx, y + dy);
             self.sprite_faded(BIG_TYPES, kind, x - 21.0, y - 21.0, 42.0 / 44.0, alpha);
@@ -337,7 +337,7 @@ impl Game {
             self.circle(x + 14.0, y + 14.0, 8.0, 0.0, BACK, 0.9 * alpha);
             self.sprite_faded(CLASS_ROUND, class, x + 8.5, y + 8.5, 1.0, alpha);
             if names {
-                labels.push((x, y + 27.0, self.call_string(context, MOVE_NAME, &[id.into()])?));
+                labels.push((x, y + 27.0, self.move_name(context, active, id)?));
             }
         }
         for (x, y, name) in labels {

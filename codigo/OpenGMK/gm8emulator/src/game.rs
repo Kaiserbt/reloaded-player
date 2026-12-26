@@ -4,6 +4,8 @@ pub mod draw;
 pub mod events;
 pub mod external;
 pub mod gm_save;
+#[cfg(feature = "fotos")]
+pub mod guion;
 pub mod includedfile;
 pub mod letra;
 pub mod livemap;
@@ -15,8 +17,10 @@ pub mod particle;
 pub mod pathfinding;
 pub mod platform;
 pub mod recording;
+pub mod relink;
 pub mod replay;
 pub mod savestate;
+pub mod statefile;
 pub mod testrun;
 pub mod surface;
 pub mod transition;
@@ -260,6 +264,11 @@ pub struct Game {
     /// Reloaded Player: id of the mod's `global.mod_cz_act` (camera x2 active), looked up once.
     pub cz_act_field: std::cell::OnceCell<Option<usize>>,
     pub state_request: Option<quickstate::StateRequest>,
+    /// A state from a battle of another version of the mod waits for the keys to be pressed again.
+    pub state_confirm: Option<(u8, u32)>,
+    /// Fingerprint of the game's exe and mod packages.
+    pub game_mark: u64,
+    pub original: Option<relink::Original>,
     /// Reloaded Player: fast-forward while Tab is held.
     pub fast_forward: bool,
     fast_frame: u32,
@@ -712,7 +721,10 @@ impl Game {
         });
 
         // Set up audio manager
-        let mut audio = audio::AudioManager::new(play_type != PlayType::Record && !testrun::checking(), capture_recording);
+        let sound = play_type != PlayType::Record && !testrun::checking();
+        #[cfg(feature = "fotos")]
+        let sound = sound && !guion::active();
+        let mut audio = audio::AudioManager::new(sound, capture_recording);
 
         // TODO: specific flags here (make wb mutable)
 
@@ -1316,8 +1328,7 @@ impl Game {
         Self::fill_event_holders(&mut event_holders, &objects);
 
         // Make list of objects with custom draw events
-        let custom_draw_objects =
-            event_holders[ev::DRAW].iter().flat_map(|(_, x)| x.borrow().iter().copied().collect::<Vec<_>>()).collect();
+        let custom_draw_objects = Self::objects_that_draw(&event_holders);
 
         renderer.push_atlases(atlases)?;
 
@@ -1454,6 +1465,9 @@ impl Game {
             last_window_mouse: None,
             cz_act_field: std::cell::OnceCell::new(),
             state_request: None,
+            state_confirm: None,
+            game_mark: 0,
+            original: None,
             fast_forward: false,
             fast_frame: 0,
             fast_cooldown: 0,
@@ -1520,10 +1534,11 @@ impl Game {
         Self::fill_event_holders(&mut self.event_holders, &self.assets.objects);
 
         // Make list of objects with custom draw events
-        self.custom_draw_objects = self.event_holders[ev::DRAW]
-            .iter()
-            .flat_map(|(_, x)| x.borrow().iter().copied().collect::<Vec<_>>())
-            .collect();
+        self.custom_draw_objects = Self::objects_that_draw(&self.event_holders);
+    }
+
+    fn objects_that_draw(event_holders: &[IndexMap<u32, Rc<RefCell<Vec<ID>>>>; 12]) -> HashSet<ID> {
+        event_holders[ev::DRAW].iter().flat_map(|(_, x)| x.borrow().iter().copied().collect::<Vec<_>>()).collect()
     }
 
     fn fill_event_holders(
@@ -2234,6 +2249,8 @@ impl Game {
         self.testrun_before_input();
         self.read_window_events();
         self.testrun_after_input();
+        #[cfg(feature = "fotos")]
+        self.guion_step();
     }
 
     /// The new events of the window. The window works in another thread and sends a key first and its

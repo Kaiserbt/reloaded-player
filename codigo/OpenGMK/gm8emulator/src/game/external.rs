@@ -44,6 +44,20 @@ pub struct ExternalState {
     signatures: Vec<Option<dll::ExternalSignature>>,
 }
 
+impl ExternalState {
+    /// The DLLs that were in one folder are now in another.
+    pub fn move_directory(&mut self, from: &str, to: &str) {
+        if from.is_empty() || from == to {
+            return
+        }
+        for signature in self.signatures.iter_mut().flatten() {
+            if let Some(rest) = signature.dll.strip_prefix(from) {
+                signature.dll = format!("{to}{rest}");
+            }
+        }
+    }
+}
+
 impl ExternalManager {
     pub fn new(dummy_audio: bool) -> Self {
         Self {
@@ -114,12 +128,14 @@ impl ExternalManager {
         ExternalState { signatures }
     }
 
-    pub fn load_state(&mut self, mut state: ExternalState) {
-        self.externals.clear();
-        for opt in state.signatures.drain(..) {
-            let external = opt.map(|s| External { call: self.make_call(&s).unwrap(), signature: s });
-            self.externals.push(external);
-        }
+    pub fn load_state(&mut self, state: ExternalState) {
+        self.externals = self.prepare_state(state).unwrap();
+    }
+
+    /// Finds the functions of a state's DLLs, without replacing the ones in use yet.
+    pub fn prepare_state(&mut self, state: ExternalState) -> Result<Vec<Option<External>>, String> {
+        let mut define = |s: dll::ExternalSignature| Ok(External { call: self.make_call(&s)?, signature: s });
+        state.signatures.into_iter().map(|o| o.map(&mut define).transpose()).collect()
     }
 
     fn should_dummy(&self, signature: &dll::ExternalSignature) -> Option<gml::Value> {

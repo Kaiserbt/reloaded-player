@@ -255,7 +255,8 @@ impl Game {
 
     /// Runs a piece of GML in a dummy instance (like room creation code) and returns its
     /// return value as text.
-    fn livemap_run_gml(&mut self, code: &[Instruction]) -> gml::Result<Vec<u8>> {
+    /// Runs some code of our own in the game and returns what it returns, as text.
+    pub fn livemap_run_gml(&mut self, code: &[Instruction]) -> gml::Result<Vec<u8>> {
         let dummy = self
             .room
             .instance_list

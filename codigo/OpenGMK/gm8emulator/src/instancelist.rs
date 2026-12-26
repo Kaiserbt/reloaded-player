@@ -219,6 +219,17 @@ impl ObjectIter {
 }
 
 impl InstanceList {
+    /// Every instance there is, active or not.
+    pub fn all_mut(&mut self) -> impl Iterator<Item = &mut Instance> {
+        self.chunks.0.iter_mut().flat_map(|c| c.slots.iter_mut().flatten())
+    }
+
+    /// False when a list names instances that don't exist (a damaged save state).
+    pub fn is_sound(&self) -> bool {
+        let maps = self.object_id_map.values().chain(self.object_id_map_inherit.values());
+        maps.chain([&self.draw_order]).flatten().all(|&i| self.chunks.get(i).is_some())
+    }
+
     pub fn new() -> Self {
         Self {
             chunks: ChunkList::new(),
@@ -400,6 +411,11 @@ impl TLIterDrawOrder {
 }
 
 impl TileList {
+    /// False when the list names tiles that don't exist (a damaged save state).
+    pub fn is_sound(&self) -> bool {
+        self.draw_order.iter().all(|&i| self.chunks.get(i).is_some())
+    }
+
     pub fn new() -> Self {
         Self { chunks: ChunkList::new(), draw_order: Vec::new() }
     }

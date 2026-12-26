@@ -13,14 +13,17 @@ use std::time::SystemTime;
 pub const MOD_NAME: &str = "Pokemon Reloaded Mod";
 pub const MOD_FILE: &str = "Pokemon Reloaded Mod.exe";
 /// Versión del mod que va dentro de la app.
-pub const MOD_VERSION: (u32, u32) = (10, 24);
+pub const MOD_VERSION: (u32, u32) = (10, 25);
 /// Número del contenido que va dentro de la app. Al instalarlo se da por puesto entero, pero de los archivos que ya
 /// estaban solo se reemplaza el exe: si un contenido futuro cambia otros, `install` tiene que reemplazarlos también.
-pub const CONTENT_VERSION: u32 = 2;
+pub const CONTENT_VERSION: u32 = 3;
 
 /// Los exe del mod publicados antes que el de la app: versión, tamaño y huella. Son los únicos que se reemplazan
 /// o se retiran sin preguntar. Al cambiar de mod, añadir aquí el que deja de ser el actual.
-const PUBLISHED: [((u32, u32), u64, &str); 1] = [((10, 22), 22815246, "ca0b45e2730a7315e3d56fa1390d9931e2aa3a0b11024a1783476fcd7a940762")];
+const PUBLISHED: [((u32, u32), u64, &str); 2] = [
+    ((10, 22), 22815246, "ca0b45e2730a7315e3d56fa1390d9931e2aa3a0b11024a1783476fcd7a940762"),
+    ((10, 24), 22818138, "5b484860b890f86f41721fb7c292a7df9288ce0c306d507e0673039b8adb28dc"),
+];
 
 /// Lo arma build.rs: cantidad, (largo del nombre, nombre, tamaño)... y después los datos seguidos.
 static PACK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/paquete.bin"));
@@ -94,6 +97,13 @@ pub fn mod_exe(dir: &Path) -> PathBuf {
 /// Versión de un exe publicado antes que el de la app, por su huella.
 pub fn published(hash: &str) -> Option<(u32, u32)> {
     PUBLISHED.iter().find(|p| p.2 == hash).map(|p| p.0)
+}
+
+/// Versión del mod cuya huella empieza así: "10.24". También la del que lleva la app.
+pub fn version_of_hash(start: &str) -> Option<String> {
+    let current = (MOD_VERSION, embedded_hash(MOD_FILE).unwrap_or_default());
+    let mut all = PUBLISHED.iter().map(|p| (p.0, p.2)).chain([current]);
+    all.find(|(_, hash)| !start.is_empty() && hash.starts_with(start)).map(|((a, b), _)| format!("{a}.{b}"))
 }
 
 /// Huella de un exe. Se recuerda mientras el archivo no cambie: la biblioteca la pide en cada imagen.
@@ -362,7 +372,7 @@ mod tests {
         let mut names: Vec<String> = entries().iter().map(|e| e.0.to_string()).collect();
         names.extend(LIVEMAP.iter().map(|e| e.0.to_string()));
         for n in names {
-            let from = if n == MOD_FILE { "Proyecto Reloaded 1.9.3.2 (mod v10.24 Pokemon).exe" } else { &n };
+            let from = if n == MOD_FILE { "Proyecto Reloaded 1.9.3.2 (mod v10.25 Pokemon).exe" } else { &n };
             assert!(std::fs::read(d.join(&n)).unwrap() == std::fs::read(src.join(from)).unwrap(), "{n}");
         }
         assert_eq!(install(&d, None, &d.join("copia")).unwrap(), 0);
@@ -387,9 +397,25 @@ mod tests {
         std::fs::remove_dir_all(&d).unwrap();
     }
 
-    /// El exe v10.22 de verdad, el único publicado antes.
+    /// Un exe publicado antes, el de verdad.
+    fn published_exe(version: &str) -> Vec<u8> {
+        let name = format!("../Pokemon Reloaded 1.9.3.2/Proyecto Reloaded 1.9.3.2 (mod v{version} Pokemon).exe");
+        std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(name)).unwrap()
+    }
+
     fn old_exe() -> Vec<u8> {
-        std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Pokemon Reloaded 1.9.3.2/Proyecto Reloaded 1.9.3.2 (mod v10.22 Pokemon).exe")).unwrap()
+        published_exe("10.22")
+    }
+
+    #[test]
+    fn el_exe_v10_24_con_el_mismo_nombre_se_reemplaza() {
+        let d = temp("reemplazo_24");
+        std::fs::write(d.join(MOD_FILE), published_exe("10.24")).unwrap();
+        assert_eq!(installed(&d, None), Installed::Old);
+        assert!(install(&d, None, &d.join("copia")).unwrap() > 1);
+        assert_eq!(installed(&d, None), Installed::Current);
+        assert!(std::fs::read(d.join("copia").join(MOD_FILE)).unwrap() == published_exe("10.24"));
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

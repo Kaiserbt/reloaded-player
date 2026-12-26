@@ -6,16 +6,21 @@
 //! Nothing is ever lost by accident:
 //! - before overwriting a state, the old one is kept as `<name>_anterior.sav`;
 //! - before loading, the current moment is saved as `antes_de_cargar.sav`.
+//! A state made with another version of the mod keeps its moment and runs the code of the game that is
+//! open (see relink.rs). If that can't be done, the game goes on as it was. States are never modified.
 //! A short message is shown in the top-left corner after each action.
 //!
 //! Save states hold what is in memory only: the game's own save files on disk are not touched.
 
 use crate::{
     game::{
+        relink::fingerprint,
         replay::Replay,
-        savestate::{self, SaveState},
-        Game,
+        savestate::SaveState,
+        statefile::{self, Header},
+        Assets, Game, GetAsset,
     },
+    gml::compiler::PATCHES,
     math::Real,
 };
 use std::path::{Path, PathBuf};
@@ -25,6 +30,9 @@ pub const BEFORE_LOAD_NAME: &str = "antes_de_cargar";
 /// Width of the picture kept with each state.
 const PICTURE_WIDTH: u32 = 200;
 
+/// How long the keys can be pressed again to load a state that needs it.
+const CONFIRM_FRAMES: u32 = 240;
+
 /// Name of a state without extension (0 = the one of Ctrl+S).
 fn state_name(slot: u8) -> String {
     if slot == 0 { "estado".into() } else { format!("estado_{}", slot) }
@@ -33,7 +41,78 @@ fn state_name(slot: u8) -> String {
 /// How long a message stays on screen, in frames (the game runs at 30-60 fps).
 const TOAST_FRAMES: u32 = 150;
 
-#[derive(Clone, Copy)]
+/// The mod's script whose menu says its version, and the words before it.
+const VERSION_SCRIPT: &[u8] = b"ExecuteCheat";
+const VERSION_TEXT: &[u8] = b"del Mod v";
+
+/// The oldest mod whose states work with the code of another one. Those before lack variables that the code
+/// reads all the time.
+const OLDEST: (u32, u32) = (10, 22);
+
+/// Variables that newer mods need and the ones before didn't have. Runs after loading a state of another
+/// version. Everything else the mod adds is created by its own code when it's missing.
+/// - v10.23 notes the HP from before the Dinamax (DX_M0, DX_X0) and also raises the real limit, XTRA_PS.
+const UPGRADE: &str = r#"
+    var b, s, some;
+    if (!variable_global_exists("DX_REST")) exit;
+    if (variable_global_exists("DX_X0")) exit;
+    global.DX_M0[2,5] = 0; global.DX_X0[2,5] = 0; some = false;
+    for (b = 1; b <= 2; b += 1) for (s = 0; s <= 5; s += 1) if (global.DX_REST[b,s] > 1) some = true;
+    if (!some) exit;
+    with (variables) GetSecurityPK2();
+    for (s = 0; s <= 5; s += 1) {
+        if (global.DX_REST[1,s] > 1) {
+            global.DX_M0[1,s] = round(global.MAX_PS_1[s] / global.DX_REST[1,s]);
+            global.DX_X0[1,s] = global.XTRA_PS_1[s];
+            global.XTRA_PS_1[s] = round(global.XTRA_PS_1[s] * global.DX_REST[1,s]);
+        }
+        if (global.DX_REST[2,s] > 1) {
+            global.DX_M0[2,s] = round(global.MAX_PS_2[s] / global.DX_REST[2,s]);
+            global.DX_X0[2,s] = global.XTRA_PS_2[s];
+            global.XTRA_PS_2[s] = round(global.XTRA_PS_2[s] * global.DX_REST[2,s]);
+        }
+    }
+    with (variables) SecurityPK2();
+"#;
+
+/// Version of the mod whose code this is: "10.25". None if it isn't the mod.
+fn mod_version(assets: &Assets) -> Option<String> {
+    let script = assets.scripts.iter().flatten().find(|s| s.name.as_ref() == VERSION_SCRIPT)?;
+    let source = script.source.as_ref();
+    let start = source.windows(VERSION_TEXT.len()).position(|w| w == VERSION_TEXT)? + VERSION_TEXT.len();
+    let digits = source[start..].iter().take_while(|c| c.is_ascii_digit() || **c == b'.');
+    Some(digits.map(|c| char::from(*c)).collect::<String>()).filter(|v| !v.is_empty())
+}
+
+/// Whether a state of one version of the mod can go on with the code of another.
+fn can_adapt(state: &str, game: &str) -> bool {
+    let number = |v: &str| {
+        let (a, b) = v.split_once('.').unwrap_or((v, "0"));
+        Some((a.parse::<u32>().ok()?, b.parse::<u32>().ok()?))
+    };
+    number(state) >= Some(OLDEST) && number(game) >= Some(OLDEST)
+}
+
+fn same_scripts(a: &Assets, b: &Assets) -> bool {
+    a.scripts.len() == b.scripts.len()
+        && a.scripts.iter().zip(&b.scripts).all(|pair| match pair {
+            (Some(a), Some(b)) => a.name == b.name && a.source == b.source,
+            (None, None) => true,
+            _ => false,
+        })
+}
+
+/// There is a battle going on.
+fn in_battle(state: &SaveState) -> bool {
+    let object = state.assets.objects.iter().position(|o| o.as_ref().map_or(false, |o| o.name.as_ref() == b"BATTLE"));
+    object.map_or(false, |i| state.room.instance_list.count(i as i32) > 0)
+}
+
+fn engine_mark() -> u64 {
+    PATCHES.iter().fold(0, |mark, (from, to)| fingerprint(fingerprint(mark, from), to))
+}
+
+#[derive(Clone, Copy, Debug)]
 pub enum StateRequest {
     Save(u8),
     Load(u8),
@@ -46,11 +125,14 @@ impl Game {
 
     /// Carries out a save/load asked for with Ctrl+S/Ctrl+L. Call between frames.
     pub fn apply_state_request(&mut self) {
-        match self.state_request.take() {
-            Some(StateRequest::Save(slot)) => self.quickstate_save(slot),
-            Some(StateRequest::Load(slot)) => self.quickstate_load(slot),
-            None => (),
+        self.state_confirm = self.state_confirm.and_then(|(slot, frames)| Some((slot, frames.checked_sub(1)?)));
+        let Some(request) = self.state_request.take() else { return };
+        let start = std::time::Instant::now();
+        match request {
+            StateRequest::Save(slot) => self.quickstate_save(slot),
+            StateRequest::Load(slot) => self.quickstate_load(slot),
         }
+        println!("Quick state: {:?} in {} ms: {}", request, start.elapsed().as_millis(), self.toast.as_ref().map_or("", |t| &t.0));
     }
 
     /// Saves a small picture of the screen. A state works without it, so errors are only logged.
@@ -79,7 +161,81 @@ impl Game {
             letra.release_texture(&mut self.renderer);
         }
         let state = SaveState::from(self, Replay::new(0, 0), self.renderer.state(), false);
-        state.save_to_file(&path.to_path_buf(), &mut savestate::Buffer::new()).map_err(|e| format!("{:?}", e))
+        let header = Header {
+            game: self.game_mark,
+            engine: engine_mark(),
+            version: mod_version(&self.assets).unwrap_or_default(),
+            room: self.assets.rooms.get_asset(self.room.id).map(|r| r.name.to_string()).unwrap_or_default(),
+            battle: in_battle(&state),
+            changes: self.original.as_ref().map(|o| o.changes(&self.assets)).unwrap_or_default(),
+            crc: 0,
+        };
+        statefile::write(path, header, &state).map_err(|e| format!("{:?}", e))
+    }
+
+    /// Reads a state and gets it ready to be loaded, without changing the game. Gives the version of the
+    /// mod that made it when it isn't this one. None: it has to be confirmed. The error is for the player.
+    fn prepare_state(&mut self, path: &Path, slot: u8) -> Result<Option<(SaveState, Option<String>)>, String> {
+        let explain = |e: statefile::Error| {
+            eprintln!("Quick state: could not read {}: {:?}", path.display(), e);
+            match e {
+                statefile::Error::Format(n) if n > statefile::FORMAT => {
+                    "El estado es de un Reloaded Player mas nuevo. Actualiza el launcher para cargarlo".to_string()
+                },
+                statefile::Error::Format(_) => "El estado es de una version que ya no se puede cargar".into(),
+                _ => "El estado guardado esta danado o no se pudo leer. El juego sigue como estaba".into(),
+            }
+        };
+        let confirmed = self.state_confirm.take().map_or(false, |(s, _)| s == slot);
+        // the header alone is enough to ask, and it's much faster to read
+        if let Some(header) = statefile::header_of(path).map_err(explain)? {
+            if header.battle && header.game != self.game_mark && !confirmed {
+                return Ok(None)
+            }
+        }
+        let (header, mut state) = statefile::read(path).map_err(explain)?;
+        if !state.is_sound(&self.renderer) {
+            return Err(explain(statefile::Error::Damaged))
+        }
+        let same_game = match &header {
+            Some(h) => h.game == self.game_mark,
+            None => same_scripts(&state.assets, &self.assets),
+        };
+        // the version to adapt it from, if any
+        let version = match (mod_version(&state.assets), mod_version(&self.assets)) {
+            _ if same_game => None,
+            // not the mod: the state brings its own code, as always
+            (None, None) => return self.prepare_externals(state, path).map(|s| Some((s, None))),
+            (Some(theirs), Some(ours)) if can_adapt(&theirs, &ours) => Some(theirs),
+            (Some(theirs), _) => {
+                return Err(format!("El estado es del mod v{} y con esta version no se puede cargar", theirs))
+            },
+            (None, _) => return Err("El estado es de una version muy antigua y no se puede cargar con esta".into()),
+        };
+        if !same_game && !confirmed && in_battle(&state) {
+            return Ok(None)
+        }
+        // the numbers of the code match when it's the same code and nothing else was compiled first
+        let same_code = same_game
+            && header.as_ref().map_or(false, |h| h.engine == engine_mark())
+            && state.compiler.field_names().starts_with(self.compiler.field_names());
+        if !same_code {
+            self.relink_state(&mut state, header.as_ref().map(|h| &h.changes)).map_err(|e| {
+                eprintln!("Quick state: could not adapt {}: {}", path.display(), e);
+                e
+            })?;
+        }
+        self.prepare_externals(state, path).map(|s| Some((s, version)))
+    }
+
+    /// Last step of `prepare_state`: the files that the state needs.
+    fn prepare_externals(&mut self, mut state: SaveState, path: &Path) -> Result<SaveState, String> {
+        state.move_program_directory(&self.program_directory);
+        self.externals.prepare_state(state.externals.clone()).map_err(|e| {
+            eprintln!("Quick state: a DLL of {} is missing: {}", path.display(), e);
+            "Al estado le falta un archivo del juego y no se puede cargar".to_string()
+        })?;
+        Ok(state)
     }
 
     fn quickstate_save(&mut self, slot: u8) {
@@ -130,12 +286,17 @@ impl Game {
                 n => format!("No hay estado {}: pulsa Ctrl+{} para guardarlo", n, n),
             })
         }
-        let state = match SaveState::from_file(&path, &mut savestate::Buffer::new()) {
-            Ok(s) => s,
-            Err(e) => {
-                eprintln!("Quick state: could not read {}: {:?}", path.display(), e);
-                return self.show_toast("El estado guardado no se pudo leer")
+        let (state, other_version) = match self.prepare_state(&path, slot) {
+            Ok(Some(ready)) => ready,
+            Ok(None) => {
+                self.state_confirm = Some((slot, CONFIRM_FRAMES));
+                let keys = if slot == 0 { "Ctrl+L".into() } else { format!("Alt+{}", slot) };
+                return self.show_toast(format!(
+                    "Este estado es de un combate con otra version del mod. Pulsa {} otra vez para cargarlo",
+                    keys
+                ))
             },
+            Err(e) => return self.show_toast(e),
         };
         // keep the current moment, in case the state was loaded by mistake
         let before = dir.join(format!("{}.sav", BEFORE_LOAD_NAME));
@@ -163,7 +324,21 @@ impl Game {
         if let Some(letra) = self.letra.as_mut() {
             letra.state_loaded(&mut self.assets.fonts);
         }
-        self.show_toast("Estado cargado (copia de lo anterior: antes_de_cargar.sav)");
+        match other_version {
+            Some(version) => {
+                self.upgrade_variables();
+                let now = mod_version(&self.assets).unwrap_or_default();
+                self.show_toast(format!("Estado de la v{} cargado con el mod v{}", version, now));
+            },
+            None => self.show_toast("Estado cargado (copia de lo anterior: antes_de_cargar.sav)"),
+        }
+    }
+
+    fn upgrade_variables(&mut self) {
+        let result = self.compiler.compile(UPGRADE.as_bytes()).map_err(|e| e.message);
+        if let Err(e) = result.and_then(|code| self.livemap_run_gml(&code).map_err(|e| e.to_string())) {
+            eprintln!("Quick state: could not add the new variables: {}", e);
+        }
     }
 
     /// Draws the current message, if any, in the top-left corner. Call at the end of drawing.
@@ -247,5 +422,17 @@ impl Game {
         self.renderer.set_fog(fog);
         self.renderer.set_lighting_enabled(lighting);
         self.toast = Some((text, frames - 1));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::can_adapt;
+
+    #[test]
+    fn versions_that_can_be_adapted() {
+        assert!(can_adapt("10.22", "10.25") && can_adapt("10.25", "10.24") && can_adapt("11", "10.25"));
+        assert!(!can_adapt("8.4", "10.25") && !can_adapt("10.9", "10.25") && !can_adapt("", "10.25"));
+        assert!(!can_adapt("10.24", "10.21"));
     }
 }

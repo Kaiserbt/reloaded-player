@@ -9,7 +9,7 @@ use crate::{
     input::Input,
     instance::DummyFieldHolder,
     math::Real,
-    render::{RendererState, SavedTexture, Scaling},
+    render::{Renderer, RendererState, SavedTexture, Scaling},
     types::{Colour, ID},
 };
 use byteorder::{ReadBytesExt, WriteBytesExt, LE};
@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 use std::{
     cell::RefCell,
     collections::{HashMap, HashSet},
-    fs::{File, OpenOptions},
-    io::{self, Read, Write},
+    fs::File,
+    io::{self, Write},
     path::PathBuf,
     rc::Rc,
 };
@@ -297,62 +297,64 @@ impl SaveState {
         self.replay
     }
 
-    /// Loads a SaveState from a file. The format will always match the one used by `save_to_file()`.
-    pub fn from_file(path: &PathBuf, buffer: &mut Buffer) -> Result<Self, ReadError> {
-        match File::open(path).map(|f| (f.metadata().map(|m| m.len() as usize + 1).unwrap_or(0), f)) {
-            Ok((init_size, mut file)) => {
-                buffer.lz4_buf.clear();
-                buffer.lz4_buf.reserve(init_size);
-                match file.read_to_end(&mut buffer.lz4_buf) {
-                    Ok(_) => {
-                        match (buffer.lz4_buf.as_slice().read_u64::<LE>().map(|x| x as usize), buffer.lz4_buf.get(8..))
-                        {
-                            (Ok(len), Some(block)) => {
-                                buffer.bin_buf.clear();
-                                buffer.bin_buf.reserve(len);
-                                unsafe { buffer.bin_buf.set_len(len) };
-                                match lz4::decompress(block, buffer.bin_buf.as_mut_slice()) {
-                                    Ok(len) => {
-                                        unsafe { buffer.bin_buf.set_len(len) };
-                                        bincode::deserialize::<'_, SaveState>(buffer.bin_buf.as_slice())
-                                            .map_err(ReadError::DeserializeErr)
-                                    },
-                                    Err(err) => Err(ReadError::DecompressErr(err)),
-                                }
-                            },
-                            (Ok(_), None) => Err(ReadError::IOErr(io::Error::from(io::ErrorKind::UnexpectedEof))),
-                            (Err(err), _) => Err(ReadError::IOErr(err)),
-                        }
-                    },
-                    Err(err) => Err(ReadError::IOErr(err)),
-                }
-            },
-            Err(err) => Err(ReadError::IOErr(err)),
-        }
+    /// Whether it can be loaded without the renderer or the instance lists failing halfway: a file can
+    /// be damaged in ways that still can be read.
+    pub fn is_sound(&self, renderer: &Renderer) -> bool {
+        let pixels = u64::from(self.window_width) * u64::from(self.window_height);
+        let rooms = self.stored_rooms.iter().chain([&self.room]);
+        self.screenshot.len() as u64 >= pixels * 4
+            && self.zbuffer.len() as u64 >= pixels
+            && self.window_width.max(self.window_height) <= renderer.max_texture_size()
+            && renderer.accepts(&self.textures, &self.renderer_state)
+            && rooms.into_iter().all(|r| r.instance_list.is_sound() && r.tile_list.is_sound())
     }
 
-    /// Saves a SaveState to a file. The SaveState object is formatted with Serde/bincode and compressed with lz4.
+    /// DLL functions, the only thing in a state that depends on other files.
+    /// The game's folder may have moved since the state was made.
+    pub fn move_program_directory(&mut self, to: &gml::String) {
+        self.externals.move_directory(&self.program_directory.to_string(), &to.to_string());
+        self.program_directory = to.clone();
+    }
+
+    /// Loads a SaveState from a file. The format will always match the one used by `save_to_file()`.
+    pub fn from_file(path: &PathBuf, _buffer: &mut Buffer) -> Result<Self, ReadError> {
+        Self::read_body(&std::fs::read(path).map_err(ReadError::IOErr)?)
+    }
+
+    /// Reads what `write_body` wrote. The size it claims isn't trusted: the file may be damaged.
+    pub fn read_body(mut bytes: &[u8]) -> Result<Self, ReadError> {
+        let damaged = || ReadError::IOErr(io::Error::from(io::ErrorKind::InvalidData));
+        let len = usize::try_from(bytes.read_u64::<LE>().map_err(ReadError::IOErr)?).map_err(|_| damaged())?;
+        // lz4 can't pack more than 255 bytes in one
+        if len > bytes.len().saturating_mul(255) {
+            return Err(damaged())
+        }
+        let mut data = Vec::new();
+        data.try_reserve_exact(len).map_err(|_| damaged())?;
+        data.resize(len, 0);
+        if lz4::decompress(bytes, &mut data).map_err(ReadError::DecompressErr)? != len {
+            return Err(damaged())
+        }
+        bincode::deserialize(&data).map_err(ReadError::DeserializeErr)
+    }
+
+    /// Saves a SaveState to a file.
     /// A Buffer object is needed for the lz4 compression. Ideally, the same buffer should be re-used on each call.
     pub fn save_to_file(&self, path: &PathBuf, buffer: &mut Buffer) -> Result<(), WriteError> {
+        let mut file = File::create(path).map_err(WriteError::IOErr)?;
+        self.write_body(&mut file, buffer)
+    }
+
+    /// The SaveState object is formatted with Serde/bincode and compressed with lz4, after its size.
+    pub fn write_body(&self, out: &mut impl Write, buffer: &mut Buffer) -> Result<(), WriteError> {
         buffer.bin_buf.clear();
         buffer.lz4_buf.clear();
-        match bincode::serialize_into(&mut buffer.bin_buf, self) {
-            Ok(()) => {
-                match lz4::compress_to_vec(buffer.bin_buf.as_slice(), buffer.lz4_buf.as_mut(), lz4::ACC_LEVEL_DEFAULT) {
-                    Ok(_length) => {
-                        match OpenOptions::new().create(true).write(true).truncate(true).open(path).and_then(|mut f| {
-                            f.write_u64::<LE>(buffer.bin_buf.len() as u64)
-                                .and_then(|_| f.write_all(buffer.lz4_buf.as_slice()))
-                        }) {
-                            Ok(()) => Ok(()),
-                            Err(e) => Err(WriteError::IOErr(e)),
-                        }
-                    },
-                    Err(err) => Err(WriteError::CompressErr(err)),
-                }
-            },
-            Err(err) => Err(WriteError::SerializeErr(err)),
-        }
+        bincode::serialize_into(&mut buffer.bin_buf, self).map_err(WriteError::SerializeErr)?;
+        lz4::compress_to_vec(buffer.bin_buf.as_slice(), buffer.lz4_buf.as_mut(), lz4::ACC_LEVEL_DEFAULT)
+            .map_err(WriteError::CompressErr)?;
+        out.write_u64::<LE>(buffer.bin_buf.len() as u64)
+            .and_then(|_| out.write_all(buffer.lz4_buf.as_slice()))
+            .map_err(WriteError::IOErr)
     }
 }
 

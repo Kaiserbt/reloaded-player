@@ -74,6 +74,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         .write_bindings(StructGenerator, &mut file)?;
     }
 
+    // Reloaded Player: loading a game or a state is one deep call; 1 MB of stack is too tight for it
+    if env::var("CARGO_CFG_TARGET_ENV").map_or(false, |e| e == "msvc") {
+        println!("cargo:rustc-link-arg-bins=/STACK:8388608");
+    }
+
     // Windows-specific resources
     #[cfg(target_os = "windows")]
     {

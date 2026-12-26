@@ -69,7 +69,7 @@ enum Export {
 }
 
 /// Versión de Reloaded Player, abajo a la derecha (súbela en cada entrega).
-const APP_VERSION: &str = "v1.19.3";
+const APP_VERSION: &str = "v1.19.4";
 
 /// Versión del mod que va dentro, como se le muestra al jugador.
 fn mod_version() -> String {
@@ -698,7 +698,7 @@ impl App {
         ui.strong("Estados rápidos");
         ui.label(
             egui::RichText::new(
-                "Durante el juego, Ctrl+S guarda el momento exacto y Ctrl+L vuelve a él. Hay 5 más: Ctrl+1 a Ctrl+5 guardan y Alt+1 a Alt+5 cargan. Van aparte de las partidas del juego: no las cambian.",
+                "Durante el juego, Ctrl+S guarda el momento exacto y Ctrl+L vuelve a él. Hay 5 más: Ctrl+1 a Ctrl+5 guardan y Alt+1 a Alt+5 cargan. Van aparte de las partidas del juego: no las cambian. Siguen sirviendo después de actualizar el mod.",
             )
             .small()
             .weak(),
@@ -720,10 +720,20 @@ impl App {
                         }),
                         None => ui.label(""),
                     };
-                    ui.label(&st.what);
+                    ui.vertical(|ui| {
+                        ui.set_width(280.0);
+                        ui.label(&st.what);
+                        let version = st.version.as_ref().map(|v| format!("mod v{v}"));
+                        let battle = st.battle.then(|| "en un combate".to_string());
+                        let old = st.old.then(|| "de una versión anterior: para cargarlo, pulsa «Usar con Ctrl+L»".to_string());
+                        let notes: Vec<String> = [version, battle, old].into_iter().flatten().collect();
+                        if !notes.is_empty() {
+                            ui.label(egui::RichText::new(notes.join(" · ")).small().weak());
+                        }
+                    });
                     ui.label(&st.modified);
                     ui.label(format!("{:.0} MB", st.size_mb));
-                    if st.path.ends_with("estado.sav") {
+                    if !st.old && st.path.ends_with("estado.sav") {
                         ui.label("");
                     } else if ui
                         .add_enabled(!playing, egui::Button::new("Usar con Ctrl+L"))

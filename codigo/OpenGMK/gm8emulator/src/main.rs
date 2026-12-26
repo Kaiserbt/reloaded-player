@@ -214,6 +214,8 @@ fn xmain() -> i32 {
         println!("loading '{}'...", input);
     }
 
+    let mut game_mark = game::relink::fingerprint(0, &file);
+
     #[rustfmt::skip]
     let assets = gm8exe::reader::from_exe(
         &mut file,                              // mut exe: AsRef<[u8]>
@@ -235,7 +237,11 @@ fn xmain() -> i32 {
 
     // Reloaded Player: mods (Dinamax, Tera...) que se aplican a los scripts antes de compilarlos
     for path in matches.opt_strs("mod") {
-        match fs::read(&path).map_err(|e| e.to_string()).and_then(|data| rpmod::apply(&mut assets.scripts, &data)) {
+        let mut apply = |data: Vec<u8>| {
+            game_mark = game::relink::fingerprint(game_mark, &data);
+            rpmod::apply(&mut assets.scripts, &data)
+        };
+        match fs::read(&path).map_err(|e| e.to_string()).and_then(&mut apply) {
             Ok(n) => println!("[mods] {}: {} scripts cambiados o nuevos", path, n),
             Err(e) => eprintln!("[mods] {} no se aplicó: {}", path, e),
         }
@@ -336,6 +342,9 @@ fn xmain() -> i32 {
         });
         if test_run.is_some() {
             components.state_dir = None; // going back in time can't be played back
+        } else {
+            components.game_mark = game_mark;
+            components.original = Some(game::relink::Original::of(&components.assets));
         }
     }
 

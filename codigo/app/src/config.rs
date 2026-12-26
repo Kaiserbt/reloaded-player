@@ -31,7 +31,7 @@ impl Game {
         self.id.clone().unwrap_or_else(|| self.exe_id())
     }
 
-    /// Identificador de este exe: los estados rápidos solo sirven con el exe que los guardó.
+    /// Identificador de este exe, por su nombre y su carpeta.
     pub fn exe_id(&self) -> String {
         let mut s: String = self
             .name

@@ -7,9 +7,11 @@ use super::*;
 
 pub(super) const LEFT: usize = 5952;
 pub(super) const RIGHT: usize = 5953;
+/// The mods since v10.25 ask for the names of the Max moves in it; nothing else changes.
+const LEFT_HASHES: [u64; 2] = [0xf9c04999642cf030, 0xbdba3dd88c789cd8];
 /// The panels with the player on the left and on the right, and the scripts that they use to draw.
 const SCRIPTS: [(usize, u64); 7] = [
-    (LEFT, 0xf9c04999642cf030),
+    (LEFT, LEFT_HASHES[0]),
     (RIGHT, 0xfef5bd5cb939850f),
     (5916, 0x9f7ecc86e3d23aee),
     (5917, 0x14de01dccaf6f434),
@@ -45,6 +47,18 @@ const TO_Z_MOVE: usize = 7114;
 const CAN_ATTACK: usize = 6415;
 const MOVE_CLASS: usize = 7072;
 const MENU_TEXT: usize = 10109;
+
+/// The mod's script with what is seen of a move while Dinamax or Gigamax last. Its place could be another in a
+/// later mod: then the name doesn't match and the moves are seen as always.
+const MAX_MOVE: (usize, &[u8]) = (4946, b"NetMaxDato");
+
+/// What `MAX_MOVE` is asked for.
+#[derive(Clone, Copy)]
+pub(super) enum MaxMove {
+    Name = 0,
+    Kind = 1,
+    Energy = 3,
+}
 
 /// Objects: the Pokémon of each side, and things that change what is seen.
 const OURS: i32 = 0;
@@ -153,7 +167,10 @@ impl Side {
 impl Game {
     pub(super) fn battle(&mut self, script: usize, context: &mut Context) -> gml::Result<bool> {
         let unchanged = SCRIPTS.iter().all(|&(id, expected)| {
-            self.assets.scripts.get_asset(id as i32).map_or(false, |s| hash(s.source.as_ref()) == expected)
+            self.assets.scripts.get_asset(id as i32).map_or(false, |s| {
+                let found = hash(s.source.as_ref());
+                found == expected || (id == LEFT && LEFT_HASHES.contains(&found))
+            })
         });
         let truthy = |name: &[u8]| self.global(name, 0).map_or(false, |v| v.is_truthy());
         if !unchanged || truthy(b"mod_cz_act") {
@@ -761,6 +778,24 @@ impl Game {
         }
     }
 
+    /// What a move of the player's Pokémon is while it is Dinamax or Gigamax; `normal` when it isn't,
+    /// or when the mod is older than v10.25 and doesn't have the script.
+    pub(super) fn max_move(&mut self, context: &Context, active: i32, id: i32, what: MaxMove, normal: Value) -> gml::Result<Value> {
+        let there = self.assets.scripts.get_asset(MAX_MOVE.0 as i32).map_or(false, |s| s.name.as_ref() == MAX_MOVE.1);
+        if !there {
+            return Ok(normal)
+        }
+        self.call(context, MAX_MOVE.0, &[1.into(), active.into(), id.into(), (what as i32).into(), normal])
+    }
+
+    pub(super) fn move_name(&mut self, context: &Context, active: i32, id: i32) -> gml::Result<gml::String> {
+        let name = self.call(context, MOVE_NAME, &[id.into()])?;
+        Ok(match self.max_move(context, active, id, MaxMove::Name, name)? {
+            Value::Str(s) => s,
+            v => v.repr(),
+        })
+    }
+
     /// The moves of the active Pokémon: key, type, kind and energy that they need.
     fn move_list(&mut self, context: &Context, side: &Side) -> gml::Result<()> {
         let this = context.this;
@@ -774,7 +809,8 @@ impl Game {
             let middle = y + 12.5 + 18.0 * row as f64;
             let (class, state) = self.move_state(this, i);
             // the last kinds of move are not in the game's list of types
-            let kind = self.call_number(context, MOVE_TYPE, &[id.into()])?;
+            let kind = self.call(context, MOVE_TYPE, &[id.into()])?;
+            let kind = self.max_move(context, side.active, id, MaxMove::Kind, kind)?.round();
             let colour = if kind > 0 { self.call_number(context, TYPE_COLOUR, &[kind.into()])? } else { BUTTON };
             let usable = state != NO_ENERGY && state != BLOCKED;
             let fill = mix(colour, PANEL, if usable { 0.25 } else { 0.75 });
@@ -783,15 +819,16 @@ impl Game {
             if kind > 0 {
                 self.sprite(TYPE_ICONS, kind, x + 34.0, middle - 6.0);
             }
-            let name = self.call_string(context, MOVE_NAME, &[id.into()])?;
+            let name = self.move_name(context, side.active, id)?;
             self.line(x + 50.0, middle, name, 80.0, 0.9, if usable { TEXT } else { DIM }, Halign::Left);
             self.sprite(CLASS_MARKS[class.clamp(0, 2) as usize], if state == BLOCKED { 3 } else { 0 }, x + 134.0, middle - 2.5);
             let cost = if self.call(context, Z_MOVE, &[id.into()])?.is_truthy() {
                 let original = self.call(context, ORIGINAL_MOVE, &[1.into(), side.active.into(), (i + 1).into()])?;
-                self.call_number(context, Z_MOVE_PP, &[id.into(), original])?
+                self.call(context, Z_MOVE_PP, &[id.into(), original])?
             } else {
-                self.call_number(context, MOVE_PP, &[id.into()])?
+                self.call(context, MOVE_PP, &[id.into()])?
             };
+            let cost = self.max_move(context, side.active, id, MaxMove::Energy, cost)?.round();
             let colour = if state == NO_ENERGY { WARN } else if usable { TEXT } else { DIM };
             self.battle_text(x + 173.0, middle, &format!("{} PP", cost), 30.0, 0.75, colour, Halign::Right);
         }

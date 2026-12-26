@@ -425,6 +425,34 @@ impl Compiler {
         }
     }
 
+    /// Every name this compiler knows, for linking code from another one (see game/relink.rs).
+    pub fn field_names(&self) -> &[Box<[u8]>] {
+        &self.fields
+    }
+
+    pub fn user_constants(&self) -> &HashMap<Box<[u8]>, usize> {
+        &self.user_constant_names
+    }
+
+    pub fn extension_functions(&self) -> &HashMap<Box<[u8]>, usize> {
+        &self.extension_fn_names
+    }
+
+    /// The id that each field of `other` has here, adding the ones that are missing.
+    pub fn merge_fields(&mut self, other: &[Box<[u8]>]) -> Vec<usize> {
+        let mut known: HashMap<Box<[u8]>, usize> = HashMap::with_capacity(self.fields.len());
+        for (i, name) in self.fields.iter().enumerate() {
+            known.entry(name.clone()).or_insert(i);
+        }
+        let ids = other.iter().map(|name| {
+            *known.entry(name.clone()).or_insert_with(|| {
+                self.fields.push(name.clone());
+                self.fields.len() - 1
+            })
+        });
+        ids.collect()
+    }
+
     /// Searches for the fieldname id.
     pub fn find_field_id(&self, name: &[u8]) -> Option<usize> {
         self.fields.iter().position(|x| x.as_ref() == name)
@@ -664,7 +692,18 @@ impl Compiler {
 /// - Menus drawn over the x2 camera are as big as fits on screen (some were 1.5x, smaller).
 /// - The mod's minimap (key I) stays off.
 fn reloaded_patch(source: &[u8]) -> Option<Vec<u8>> {
-    const PATCHES: &[(&[u8], &[u8])] = &[
+    let mut out: Option<Vec<u8>> = None;
+    for (from, to) in PATCHES {
+        let current: &[u8] = out.as_deref().unwrap_or(source);
+        if let Some(replaced) = replace_all(current, from, to) {
+            out = Some(replaced);
+        }
+    }
+    out
+}
+
+#[rustfmt::skip]
+pub const PATCHES: &[(&[u8], &[u8])] = &[
         // tells the mod (v8.5 on) that this emulator centres a view bigger than the room
         (b"global.mod_cz=2; global.mod_cz_ls=", b"global.mod_emu=1; global.mod_cz=2; global.mod_cz_ls="),
         // menus as big as fits on screen (some were 1.5x, and "max" cut them in narrow rooms)
@@ -709,15 +748,6 @@ fn reloaded_patch(source: &[u8]) -> Option<Vec<u8>> {
         (b"if(global.mod_minimapa>0 && !global.mod_lv_ov", b"if(false && global.mod_minimapa>0 && !global.mod_lv_ov"),
         (b"global.mod_minimapa+=1;", b"global.mod_minimapa=0;"),
     ];
-    let mut out: Option<Vec<u8>> = None;
-    for (from, to) in PATCHES {
-        let current: &[u8] = out.as_deref().unwrap_or(source);
-        if let Some(replaced) = replace_all(current, from, to) {
-            out = Some(replaced);
-        }
-    }
-    out
-}
 
 fn replace_all(haystack: &[u8], from: &[u8], to: &[u8]) -> Option<Vec<u8>> {
     let first = haystack.windows(from.len()).position(|w| w == from)?;
