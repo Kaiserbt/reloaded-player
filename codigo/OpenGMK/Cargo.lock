@@ -546,7 +546,6 @@ dependencies = [
 [[package]]
 name = "libsoundio-sys"
 version = "0.3.0"
-source = "git+https://github.com/Adamcake/udon#1ae3cdce620acdaa7996315c05a98a0f12ed8745"
 dependencies = [
  "cc",
  "cmake",
@@ -1044,7 +1043,6 @@ dependencies = [
 [[package]]
 name = "udon"
 version = "0.0.1"
-source = "git+https://github.com/Adamcake/udon#1ae3cdce620acdaa7996315c05a98a0f12ed8745"
 dependencies = [
  "libsoundio-sys",
  "serde",

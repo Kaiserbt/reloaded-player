@@ -13,16 +13,17 @@ use std::time::SystemTime;
 pub const MOD_NAME: &str = "Pokemon Reloaded Mod";
 pub const MOD_FILE: &str = "Pokemon Reloaded Mod.exe";
 /// Versión del mod que va dentro de la app.
-pub const MOD_VERSION: (u32, u32) = (10, 25);
+pub const MOD_VERSION: (u32, u32) = (10, 40);
 /// Número del contenido que va dentro de la app. Al instalarlo se da por puesto entero, pero de los archivos que ya
 /// estaban solo se reemplaza el exe: si un contenido futuro cambia otros, `install` tiene que reemplazarlos también.
-pub const CONTENT_VERSION: u32 = 3;
+pub const CONTENT_VERSION: u32 = 4;
 
 /// Los exe del mod publicados antes que el de la app: versión, tamaño y huella. Son los únicos que se reemplazan
 /// o se retiran sin preguntar. Al cambiar de mod, añadir aquí el que deja de ser el actual.
-const PUBLISHED: [((u32, u32), u64, &str); 2] = [
+const PUBLISHED: [((u32, u32), u64, &str); 3] = [
     ((10, 22), 22815246, "ca0b45e2730a7315e3d56fa1390d9931e2aa3a0b11024a1783476fcd7a940762"),
     ((10, 24), 22818138, "5b484860b890f86f41721fb7c292a7df9288ce0c306d507e0673039b8adb28dc"),
+    ((10, 25), 22819536, "3eb36fa6eabd7a928c9a278aace9ea34fa1f93465a89b03474b29528690eceea"),
 ];
 
 /// Lo arma build.rs: cantidad, (largo del nombre, nombre, tamaño)... y después los datos seguidos.
@@ -372,7 +373,7 @@ mod tests {
         let mut names: Vec<String> = entries().iter().map(|e| e.0.to_string()).collect();
         names.extend(LIVEMAP.iter().map(|e| e.0.to_string()));
         for n in names {
-            let from = if n == MOD_FILE { "Proyecto Reloaded 1.9.3.2 (mod v10.25 Pokemon).exe" } else { &n };
+            let from = if n == MOD_FILE { "Proyecto Reloaded 1.9.3.2 (mod v10.40 Pokemon).exe" } else { &n };
             assert!(std::fs::read(d.join(&n)).unwrap() == std::fs::read(src.join(from)).unwrap(), "{n}");
         }
         assert_eq!(install(&d, None, &d.join("copia")).unwrap(), 0);
@@ -408,14 +409,16 @@ mod tests {
     }
 
     #[test]
-    fn el_exe_v10_24_con_el_mismo_nombre_se_reemplaza() {
-        let d = temp("reemplazo_24");
-        std::fs::write(d.join(MOD_FILE), published_exe("10.24")).unwrap();
-        assert_eq!(installed(&d, None), Installed::Old);
-        assert!(install(&d, None, &d.join("copia")).unwrap() > 1);
-        assert_eq!(installed(&d, None), Installed::Current);
-        assert!(std::fs::read(d.join("copia").join(MOD_FILE)).unwrap() == published_exe("10.24"));
-        std::fs::remove_dir_all(&d).unwrap();
+    fn los_exe_publicados_con_el_mismo_nombre_se_reemplazan() {
+        for version in ["10.24", "10.25"] {
+            let d = temp(&format!("reemplazo_{version}"));
+            std::fs::write(d.join(MOD_FILE), published_exe(version)).unwrap();
+            assert_eq!(installed(&d, None), Installed::Old, "{version}");
+            assert!(install(&d, None, &d.join("copia")).unwrap() > 1);
+            assert_eq!(installed(&d, None), Installed::Current);
+            assert!(std::fs::read(d.join("copia").join(MOD_FILE)).unwrap() == published_exe(version));
+            std::fs::remove_dir_all(&d).unwrap();
+        }
     }
 
     #[test]

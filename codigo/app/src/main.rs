@@ -69,7 +69,7 @@ enum Export {
 }
 
 /// Versión de Reloaded Player, abajo a la derecha (súbela en cada entrega).
-const APP_VERSION: &str = "v1.19.4";
+const APP_VERSION: &str = "v1.19.5";
 
 /// Versión del mod que va dentro, como se le muestra al jugador.
 fn mod_version() -> String {

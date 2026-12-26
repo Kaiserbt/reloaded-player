@@ -4,6 +4,15 @@ Launcher y mod para **Pokémon Reloaded 1.9.3.2**: abre el juego con un aspecto 
 
 Es un proyecto hecho por fans, gratuito y sin relación oficial con F3r, creador del juego original.
 
+## Novedades de la v1.19.5
+
+Incluye el mod v10.40.
+
+- Opciones para la dificultad de las batallas contra rivales.
+- Los entrenadores pueden usar Dinamax, Gigamax y Teracristalización.
+- Equipo y objetos competitivos en F3, dentro del PC portátil.
+- El juego ya no se cierra al cambiar la salida de audio.
+
 ## Descargar
 
 Todo se descarga desde **[Releases](../../releases/latest)**. Elige **un solo archivo**, el de tu Windows:
@@ -21,7 +30,7 @@ No uses el botón verde **Code > Download ZIP**: eso baja el código fuente, no 
 ### Qué trae ese archivo
 
 - El launcher, con el motor que abre el juego. No hay que instalar nada más.
-- El mod v10.25. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
+- El mod v10.40. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
 - Los 8 Pokémon nuevos, con sus sprites, versión shiny y sonidos.
 - Las 6 megapiedras nuevas y la tienda de Puntos de Batalla.
 - Los mapas del mapa en vivo.
