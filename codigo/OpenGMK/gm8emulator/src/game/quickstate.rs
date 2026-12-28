@@ -20,10 +20,14 @@ use crate::{
         statefile::{self, Header},
         Assets, Game, GetAsset,
     },
-    gml::compiler::PATCHES,
+    gml::{self, compiler::PATCHES},
+    instance::Field,
     math::Real,
 };
-use std::path::{Path, PathBuf};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+};
 
 pub const BEFORE_LOAD_NAME: &str = "antes_de_cargar";
 
@@ -41,9 +45,22 @@ fn state_name(slot: u8) -> String {
 /// How long a message stays on screen, in frames (the game runs at 30-60 fps).
 const TOAST_FRAMES: u32 = 150;
 
-/// The mod's script whose menu says its version, and the words before it.
-const VERSION_SCRIPT: &[u8] = b"ExecuteCheat";
+/// The mod's scripts whose menu says its version, in the order they are looked at, and the words before it.
+/// Since 10.57 it is NetPanelSet, which only the mod has; before, ExecuteCheat.
+const PANEL_SCRIPT: &[u8] = b"NetPanelSet";
+const VERSION_SCRIPTS: [&[u8]; 2] = [PANEL_SCRIPT, b"ExecuteCheat"];
 const VERSION_TEXT: &[u8] = b"del Mod v";
+
+/// The mod that made the bag bigger.
+const BIG_BAG: (u32, u32) = (10, 59);
+
+/// The pockets that grew: name of the array of items (the quantities have an "n" before), and its last
+/// position before and since BIG_BAG.
+const POCKETS: [(&str, u32, u32); 4] =
+    [("ObItem", 420, 900), ("ObClave", 90, 200), ("ObBall", 30, 80), ("ObBaya", 75, 150)];
+
+/// The object of the Frente, which has its own items with the same names.
+const FRENTE_OBJECT: i32 = 1003;
 
 /// The oldest mod whose states work with the code of another one. Those before lack variables that the code
 /// reads all the time.
@@ -75,22 +92,89 @@ const UPGRADE: &str = r#"
     with (variables) SecurityPK2();
 "#;
 
-/// Version of the mod whose code this is: "10.25". None if it isn't the mod.
-fn mod_version(assets: &Assets) -> Option<String> {
-    let script = assets.scripts.iter().flatten().find(|s| s.name.as_ref() == VERSION_SCRIPT)?;
-    let source = script.source.as_ref();
-    let start = source.windows(VERSION_TEXT.len()).position(|w| w == VERSION_TEXT)? + VERSION_TEXT.len();
-    let digits = source[start..].iter().take_while(|c| c.is_ascii_digit() || **c == b'.');
-    Some(digits.map(|c| char::from(*c)).collect::<String>()).filter(|v| !v.is_empty())
+/// Which mod some code is.
+enum ModVersion {
+    NotMod,
+    /// It is the mod, but its version can't be found.
+    Unknown,
+    /// "10.25"
+    Known(String),
+}
+
+fn mod_version(assets: &Assets) -> ModVersion {
+    let script = |name: &[u8]| assets.scripts.iter().flatten().find(|s| s.name.as_ref() == name);
+    let version = VERSION_SCRIPTS.iter().filter_map(|name| script(name)).find_map(|script| {
+        let source = script.source.as_ref();
+        let start = source.windows(VERSION_TEXT.len()).position(|w| w == VERSION_TEXT)? + VERSION_TEXT.len();
+        let digits = source[start..].iter().take_while(|c| c.is_ascii_digit() || **c == b'.');
+        Some(digits.map(|c| char::from(*c)).collect::<String>()).filter(|v| !v.is_empty())
+    });
+    match version {
+        Some(v) => ModVersion::Known(v),
+        None if script(PANEL_SCRIPT).is_some() => ModVersion::Unknown,
+        None => ModVersion::NotMod,
+    }
+}
+
+/// The version to write down or show; empty if there is none.
+fn version_text(assets: &Assets) -> String {
+    match mod_version(assets) {
+        ModVersion::Known(v) => v,
+        ModVersion::NotMod | ModVersion::Unknown => String::new(),
+    }
+}
+
+fn number(version: &str) -> Option<(u32, u32)> {
+    let (a, b) = version.split_once('.').unwrap_or((version, "0"));
+    Some((a.parse().ok()?, b.parse().ok()?))
 }
 
 /// Whether a state of one version of the mod can go on with the code of another.
 fn can_adapt(state: &str, game: &str) -> bool {
-    let number = |v: &str| {
-        let (a, b) = v.split_once('.').unwrap_or((v, "0"));
-        Some((a.parse::<u32>().ok()?, b.parse::<u32>().ok()?))
-    };
     number(state) >= Some(OLDEST) && number(game) >= Some(OLDEST)
+}
+
+/// Adds as zeros the positions that a pocket (items and quantities) didn't have before BIG_BAG. What is
+/// already there is never replaced. False if the arrays aren't as expected.
+fn widen_pocket(fields: &mut HashMap<usize, Field>, ids: [Option<usize>; 2], last: u32, new_last: u32) -> bool {
+    for id in ids {
+        let Some(Field::Array(array)) = id.and_then(|id| fields.get_mut(&id)) else { return false };
+        if !array.contains_key(&last) {
+            return false
+        }
+        for i in last + 1..=new_last {
+            array.entry(i).or_insert_with(|| gml::Value::from(0.0));
+        }
+    }
+    true
+}
+
+/// Gets the bag of a state from before BIG_BAG ready for the new code. False if it can't be done.
+fn widen_bag(state: &mut SaveState) -> bool {
+    let pockets = POCKETS.map(|(name, last, new_last)| {
+        let id = |name: &str| state.compiler.find_field_id(name.as_bytes());
+        ([id(name), id(&format!("n{}", name))], last, new_last)
+    });
+    // a state from before the game set up the bag has none of it: the new code creates it
+    let globals = &mut state.globals.fields;
+    if pockets.iter().flat_map(|p| p.0).flatten().any(|id| globals.contains_key(&id))
+        && !pockets.iter().all(|&(ids, last, new_last)| widen_pocket(globals, ids, last, new_last))
+    {
+        return false
+    }
+    let (ids, last, new_last) = pockets[0];
+    for room in state.stored_rooms.iter_mut().chain([&mut state.room]) {
+        for instance in room.instance_list.all_mut() {
+            if instance.object_index.get() != FRENTE_OBJECT {
+                continue
+            }
+            let fields = instance.fields.get_mut();
+            if ids.iter().flatten().any(|id| fields.contains_key(id)) && !widen_pocket(fields, ids, last, new_last) {
+                return false
+            }
+        }
+    }
+    true
 }
 
 fn same_scripts(a: &Assets, b: &Assets) -> bool {
@@ -164,7 +248,7 @@ impl Game {
         let header = Header {
             game: self.game_mark,
             engine: engine_mark(),
-            version: mod_version(&self.assets).unwrap_or_default(),
+            version: version_text(&self.assets),
             room: self.assets.rooms.get_asset(self.room.id).map(|r| r.name.to_string()).unwrap_or_default(),
             battle: in_battle(&state),
             changes: self.original.as_ref().map(|o| o.changes(&self.assets)).unwrap_or_default(),
@@ -205,12 +289,25 @@ impl Game {
         let version = match (mod_version(&state.assets), mod_version(&self.assets)) {
             _ if same_game => None,
             // not the mod: the state brings its own code, as always
-            (None, None) => return self.prepare_externals(state, path).map(|s| Some((s, None))),
-            (Some(theirs), Some(ours)) if can_adapt(&theirs, &ours) => Some(theirs),
-            (Some(theirs), _) => {
+            (ModVersion::NotMod, ModVersion::NotMod) => {
+                return self.prepare_externals(state, path).map(|s| Some((s, None)))
+            },
+            (ModVersion::Unknown, _) | (_, ModVersion::Unknown) => {
+                return Err("No se reconoce la version del mod y el estado no se puede cargar".into())
+            },
+            (ModVersion::Known(theirs), ModVersion::Known(ours)) if can_adapt(&theirs, &ours) => {
+                // before any of the new code runs; the file of the state is not changed
+                if number(&theirs) < Some(BIG_BAG) && number(&ours) >= Some(BIG_BAG) && !widen_bag(&mut state) {
+                    return Err(format!("La mochila del estado de la v{} no se puede adaptar. No se carga", theirs))
+                }
+                Some(theirs)
+            },
+            (ModVersion::Known(theirs), _) => {
                 return Err(format!("El estado es del mod v{} y con esta version no se puede cargar", theirs))
             },
-            (None, _) => return Err("El estado es de una version muy antigua y no se puede cargar con esta".into()),
+            (ModVersion::NotMod, _) => {
+                return Err("El estado es de una version muy antigua y no se puede cargar con esta".into())
+            },
         };
         if !same_game && !confirmed && in_battle(&state) {
             return Ok(None)
@@ -327,7 +424,7 @@ impl Game {
         match other_version {
             Some(version) => {
                 self.upgrade_variables();
-                let now = mod_version(&self.assets).unwrap_or_default();
+                let now = version_text(&self.assets);
                 self.show_toast(format!("Estado de la v{} cargado con el mod v{}", version, now));
             },
             None => self.show_toast("Estado cargado (copia de lo anterior: antes_de_cargar.sav)"),

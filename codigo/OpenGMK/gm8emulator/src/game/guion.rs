@@ -2,7 +2,7 @@
 //!
 //! `GUION=file`, one order per line: `<time> <order> [argument]`. The time counts the times the game
 //! looked at the keyboard; `+n` is n after the line before.
-//! Orders: `tecla <vk>` (pressed for 3), `guarda <0-5>`, `carga <0-5>`, `gml <code>` (prints what it
+//! Orders: `tecla <vk>` (pressed for 3), `clic <x y>`, `guarda <0-5>`, `carga <0-5>`, `gml <code>` (prints what it
 //! returns), `foto <file>`, `vuelca <file>` (every variable, to compare), `viejo <file>` (saves a state
 //! as launchers before v1.19.4 did), `fin`.
 
@@ -87,7 +87,9 @@ impl Game {
         let now = script.now;
         script.release.retain(|(time, vk)| {
             let keep = *time > now;
-            if !keep {
+            if !keep && *vk == 0 {
+                self.input.mouse_release(1, true);
+            } else if !keep {
                 self.input.button_release(*vk, true);
             }
             keep
@@ -99,6 +101,13 @@ impl Game {
                     let vk = arg.parse().unwrap();
                     self.input.button_press(vk, true);
                     script.release.push((now + 3, vk));
+                },
+                // `clic x y`: left click at that point of the window
+                "clic" => {
+                    let (x, y) = arg.split_once(' ').unwrap();
+                    self.input.mouse_move_to((x.parse().unwrap(), y.parse().unwrap()));
+                    self.input.mouse_press(1, true);
+                    script.release.push((now + 3, 0));
                 },
                 "guarda" => self.state_request = Some(StateRequest::Save(arg.parse().unwrap())),
                 "carga" => self.state_request = Some(StateRequest::Load(arg.parse().unwrap())),

@@ -13,17 +13,37 @@ use std::time::SystemTime;
 pub const MOD_NAME: &str = "Pokemon Reloaded Mod";
 pub const MOD_FILE: &str = "Pokemon Reloaded Mod.exe";
 /// Versión del mod que va dentro de la app.
-pub const MOD_VERSION: (u32, u32) = (10, 40);
+pub const MOD_VERSION: (u32, u32) = (10, 60);
 /// Número del contenido que va dentro de la app. Al instalarlo se da por puesto entero, pero de los archivos que ya
 /// estaban solo se reemplaza el exe: si un contenido futuro cambia otros, `install` tiene que reemplazarlos también.
-pub const CONTENT_VERSION: u32 = 4;
+pub const CONTENT_VERSION: u32 = 19;
 
 /// Los exe del mod publicados antes que el de la app: versión, tamaño y huella. Son los únicos que se reemplazan
 /// o se retiran sin preguntar. Al cambiar de mod, añadir aquí el que deja de ser el actual.
-const PUBLISHED: [((u32, u32), u64, &str); 3] = [
+const PUBLISHED: [((u32, u32), u64, &str); 23] = [
     ((10, 22), 22815246, "ca0b45e2730a7315e3d56fa1390d9931e2aa3a0b11024a1783476fcd7a940762"),
     ((10, 24), 22818138, "5b484860b890f86f41721fb7c292a7df9288ce0c306d507e0673039b8adb28dc"),
     ((10, 25), 22819536, "3eb36fa6eabd7a928c9a278aace9ea34fa1f93465a89b03474b29528690eceea"),
+    ((10, 40), 22831392, "cb91e9b1be5a799a3ecd610b348b6fee68998f4dbbf6ca65d9f445b1258eae16"),
+    ((10, 41), 22837749, "167c1d5b0c89e758782fbc2aa8a547404ceeffe964d2d9a7cb58fa02b040a1cf"),
+    ((10, 42), 22837757, "6ba7f061f3d766987a356bd9f8f21adcf16db5b819f26a4cf99465472ba0d6b3"),
+    ((10, 43), 22837958, "7e0cc496951e66d1e7a21d0152f68d139d173f11d33a8c8583e2fe4e615947d9"),
+    ((10, 44), 22839430, "b47eb4a89fcbe7f4b2642981d3aba90504a20821a176d5b4f811919039d7da47"),
+    ((10, 45), 22843185, "7f4752a382ac094a1298d5d2e956afb4e91a49ef73766b69989489f5cd9115fa"),
+    ((10, 46), 22846728, "5a08b7bd4b16ada3e46f66f33da3c42a2fac505370eef0f7916de824819fbce4"),
+    ((10, 47), 22848613, "e7f2a41faca9a335d550efd2c7366f21701092c2779c082bb6ce876a1e315437"),
+    ((10, 48), 22849940, "03d214187195b79b83a0a30d8332a31414f2d91be5510f24a991d50051c28f56"),
+    ((10, 49), 22854485, "c166a24ed7fcd228428998f28cc7cc1f35e559400e4ec61ca50e3f6801da5e92"),
+    ((10, 50), 22858703, "977393c3a7e9677cbc8cfdb6e1afcb15a8222189a96f06fc7eb0381f15ebfd0f"),
+    ((10, 51), 22859427, "d15eef4d0c4c8b3fcb05d354733ad7a3240945faafbea3fd2019052af66c05dc"),
+    ((10, 52), 22859431, "0a493f8b4fac536176101f6d420b03c50e5efa9fbd42d9ea6c79f7c08b0dabeb"),
+    ((10, 53), 22859943, "5e6ff95d2f36d48ffc74dd467c5a0f5abe163b99b440049455170d1422f6d953"),
+    ((10, 54), 22860397, "890b32400f75e82fde2aad6ac0702202606c3dcb6453cf4a709b15d04b5ce8eb"),
+    ((10, 55), 22860399, "a5240f048aff054e04379ed9b18a9342546b19f0f739480b6ed4d8b27a50c5f4"),
+    ((10, 56), 22862497, "d2f441226a5380a9e018fb062cce6ebb4dd656bda3c227706c16b7325ffd2596"),
+    ((10, 57), 22863477, "348620b8279f5e2e9af0ade085b0638f86d740b85da8e19d2937ccf4d62d0275"),
+    ((10, 58), 22867354, "fd48ca4ea0f79780d21da7a033c26acec419c079a5c10a5853fef5f3ea9b4794"),
+    ((10, 59), 22868158, "c15fc9ecaf43d55b44ca4af949526ff3ed6bece05da628f50045090b5a4c25b7"),
 ];
 
 /// Lo arma build.rs: cantidad, (largo del nombre, nombre, tamaño)... y después los datos seguidos.
@@ -159,6 +179,10 @@ pub fn same_version(dir: &Path) -> bool {
 /// Versión del mod según el nombre del exe: "... (mod v10.22 Pokemon).exe" es (10, 22).
 pub fn version_of(name: &str) -> Option<(u32, u32)> {
     let name = name.to_ascii_lowercase();
+    // el de desarrollo, "(mod v10.55 DEV).exe", no cuenta: no se reemplaza ni se publica
+    if name.ends_with(" dev).exe") {
+        return None
+    }
     let rest = name.strip_suffix(".exe")?.split_once("(mod v")?.1;
     let number = rest.split(|c: char| !c.is_ascii_digit() && c != '.').next()?;
     let mut parts = number.split('.');
@@ -349,6 +373,7 @@ mod tests {
         assert_eq!(version_of("Proyecto Reloaded 1.9.3.2 (mod v8.7).exe"), Some((8, 7)));
         assert_eq!(version_of("Proyecto Reloaded 1.9.3.2 (mod v10.22 Pokemon).exe"), Some((10, 22)));
         assert_eq!(version_of("Proyecto Reloaded 1.9.3.2 (mod v10.22 Pokemon).gmk"), None);
+        assert_eq!(version_of("Proyecto Reloaded 1.9.3.2 (mod v10.55 DEV).exe"), None);
         assert_eq!(version_of("Proyecto Reloaded The Last Beta 1.9.3.2.exe"), None);
         assert!(version_of(MOD_FILE).is_none() && MOD_FILE == format!("{MOD_NAME}.exe"));
         let d = temp("version");
@@ -373,7 +398,7 @@ mod tests {
         let mut names: Vec<String> = entries().iter().map(|e| e.0.to_string()).collect();
         names.extend(LIVEMAP.iter().map(|e| e.0.to_string()));
         for n in names {
-            let from = if n == MOD_FILE { "Proyecto Reloaded 1.9.3.2 (mod v10.40 Pokemon).exe" } else { &n };
+            let from = if n == MOD_FILE { "../../mod/Proyecto Reloaded 1.9.3.2 (mod v10.60 Pokemon).exe" } else { &n };
             assert!(std::fs::read(d.join(&n)).unwrap() == std::fs::read(src.join(from)).unwrap(), "{n}");
         }
         assert_eq!(install(&d, None, &d.join("copia")).unwrap(), 0);

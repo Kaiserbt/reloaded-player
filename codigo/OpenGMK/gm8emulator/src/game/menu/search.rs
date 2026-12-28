@@ -2,7 +2,10 @@
 //! the game's modal drawing: the code before and after that branch still runs, only the drawing is here.
 //! The text, the list, the keys and the mouse regions are the game's.
 
-use super::*;
+use super::{
+    panel::{ACCENT, BG, CHOSEN, FAINT, LINE, PANEL_BACK, ROW, TITLE, WORDS},
+    *,
+};
 
 /// The script that draws every modal window, and the value that selects the search window.
 pub(super) const MODAL: usize = 5989;
@@ -31,10 +34,10 @@ pub(super) fn rposition(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 fn modern_colours(source: &[u8]) -> Vec<u8> {
     let mut code = source.to_vec();
     for (own, colour) in [
-        (&b"make_color_rgb(12,16,30)"[..], PANEL),
-        (&b"make_color_rgb(150,185,255)"[..], EDGE),
-        (&b"make_color_rgb(255,214,74)"[..], GOLD),
-        (&b"make_color_rgb(190,205,235)"[..], DIM),
+        (&b"make_color_rgb(12,16,30)"[..], PANEL_BACK),
+        (&b"make_color_rgb(150,185,255)"[..], LINE),
+        (&b"make_color_rgb(255,214,74)"[..], ACCENT),
+        (&b"make_color_rgb(190,205,235)"[..], FAINT),
     ] {
         while let Some(at) = position(&code, own) {
             code.splice(at..at + own.len(), format!("({})", colour).into_bytes());
@@ -115,16 +118,16 @@ impl Game {
         let first = 1.max((selected - 3).min(total - 6));
         let preview = mode >= 3 && mode != 6;
 
-        self.panel(x - 1.0, y - 1.0, 302.0, 174.0, 8.0, BACK, GOLD, 1.0);
+        self.panel(x - 1.0, y - 1.0, 302.0, 174.0, 8.0, BG, LINE, 0.75);
         let title = self.global_string(b"drawModalText", 0);
-        self.fitted(x + 150.0, y + 3.5, title, FONT_SMALL, 250.0, GOLD, Halign::Middle);
-        self.box_shape(x + 283.0, y + 3.0, 13.0, 13.0, 4.0, BUTTON);
-        self.text(x + 289.5, y + 3.0, "X", FONT_SMALL, 0.9, TEXT, Halign::Middle);
+        self.fitted(x + 150.0, y + 3.5, title, FONT_SMALL, 250.0, TITLE, Halign::Middle);
+        self.box_shape(x + 283.0, y + 3.0, 13.0, 13.0, 4.0, CHOSEN);
+        self.text(x + 289.5, y + 3.0, "X", FONT_SMALL, 0.9, WORDS, Halign::Middle);
 
-        self.panel(x + 6.0, y + 20.0, 288.0, 18.0, 5.0, PANEL, EDGE, 0.75);
+        self.box_shape(x + 6.0, y + 20.0, 288.0, 18.0, 5.0, PANEL_BACK);
         let mut typed: Vec<u8> = self.global_string(b"mod_bx", 0).as_ref().to_vec();
         typed.push(b'_');
-        self.menu_string(x + 12.0, y + 22.0, typed.as_slice().into(), FONT_SMALL, 1.0, TEXT, Halign::Left);
+        self.menu_string(x + 12.0, y + 22.0, typed.as_slice().into(), FONT_SMALL, 1.0, WORDS, Halign::Left);
 
         let row_width = match mode {
             5 => 162.0,
@@ -139,9 +142,10 @@ impl Game {
             let at = y + 42.0 + f64::from(16 * k);
             let chosen = row == selected;
             if chosen {
-                self.panel(x + 4.0, at, row_width, 15.0, 4.0, PANEL_SELECTED, GOLD, 0.75);
+                self.box_shape(x + 4.0, at, row_width, 15.0, 3.5, CHOSEN);
+                self.box_shape(x + 5.0, at + 2.0, 2.0, 11.0, 1.0, ACCENT);
             } else {
-                self.box_shape(x + 4.0, at, row_width, 15.0, 4.0, PANEL_EMPTY);
+                self.box_shape(x + 4.0, at, row_width, 15.0, 3.5, ROW);
             }
             let index = row as u32;
             let mut name_at = 11.0;
@@ -159,13 +163,13 @@ impl Game {
             let right = x + row_width - 1.0;
             let taken = f64::from(self.text_width(extra.clone(), FONT_SMALL));
             let room = (right - 8.0 - taken) - (x + name_at);
-            self.fitted(x + name_at, at + 0.5, name, FONT_SMALL, room, if chosen { PICKED } else { TEXT }, Halign::Left);
-            self.menu_string(right - 2.0, at + 0.5, extra, FONT_SMALL, 1.0, DIM, Halign::Right);
+            self.fitted(x + name_at, at + 0.5, name, FONT_SMALL, room, if chosen { TITLE } else { WORDS }, Halign::Left);
+            self.menu_string(right - 2.0, at + 0.5, extra, FONT_SMALL, 1.0, if chosen { ACCENT } else { FAINT }, Halign::Right);
         }
 
         // moves, items and characters of the newer lists are drawn by the mod itself
         if matches!(mode, 3 | 4 | 10) {
-            self.panel(x + 202.0, y + 42.0, 93.0, 111.0, 6.0, PANEL, EDGE, 0.75);
+            self.box_shape(x + 202.0, y + 42.0, 93.0, 111.0, 5.0, PANEL_BACK);
             if mode == 4 {
                 self.search_item(context, x, y, count, selected)?;
             } else {
@@ -187,7 +191,7 @@ impl Game {
             let action = if mode >= 3 { "usar" } else { "ir" };
             format!("{} / {}  ·  Enter: {}  ·  Esc: salir", selected, count, action)
         };
-        self.text(x + 150.0, y + 158.0, &footer, FONT_SMALL, 0.9, DIM, Halign::Middle);
+        self.text(x + 150.0, y + 158.0, &footer, FONT_SMALL, 0.9, FAINT, Halign::Middle);
         Ok(())
     }
 
@@ -199,13 +203,13 @@ impl Game {
         if item <= 0 {
             return Ok(())
         }
-        self.ring(x + 248.5, y + 68.0, 19.0, 17.5, PANEL_SELECTED);
+        self.ring(x + 248.5, y + 68.0, 19.0, 17.5, CHOSEN);
         let picture = [(x + 234.0).round().into(), (y + 54.0).round().into(), item.into()];
         self.call(context, ITEM_PICTURE, &picture)?;
         if let Value::Str(name) = self.call(context, ITEM_NAME, &[item.into()])? {
-            self.fitted(x + 248.5, y + 96.0, name, FONT_SMALL, 85.0, TEXT, Halign::Middle);
+            self.fitted(x + 248.5, y + 96.0, name, FONT_SMALL, 85.0, WORDS, Halign::Middle);
         }
-        self.text(x + 290.0, y + 140.0, &format!("N.º {}", item), FONT_SMALL, 0.8, DIM, Halign::Right);
+        self.text(x + 290.0, y + 140.0, &format!("N.º {}", item), FONT_SMALL, 0.8, FAINT, Halign::Right);
         Ok(())
     }
 

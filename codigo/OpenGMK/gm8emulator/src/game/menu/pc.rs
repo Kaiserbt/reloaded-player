@@ -31,6 +31,9 @@ const TOUCH_MODE: i32 = 3898;
 
 /// The value of `PKMN` when the mouse is on the name of the box.
 const TITLE: i32 = 100;
+const LOCK: i32 = rgb(255, 96, 110);
+/// Script of the mod that tells which Pokémon can't be taken out because of the rules of the run.
+const LOCKED: &[u8] = b"NetRgBloq";
 /// Second index of the game's arrays.
 const ROW: i32 = 32000;
 
@@ -76,6 +79,26 @@ impl Game {
         Ok(())
     }
 
+    fn padlock(&mut self, x: f64, y: f64) {
+        self.box_shape(x - 3.6, y - 4.6, 7.2, 8.6, 1.8, BACK);
+        self.ring(x, y - 1.2, 2.4, 1.2, LOCK);
+        self.box_shape(x - 2.8, y - 0.9, 5.6, 4.2, 0.8, LOCK);
+    }
+
+    /// Which of these slots hold a Pokémon that has to stay in the PC (mods since v10.47).
+    fn locked_slots(&mut self, context: &Context, current: i32, inside: &[i32]) -> gml::Result<Vec<bool>> {
+        let mut locked = vec![false; inside.len()];
+        let script = self.assets.scripts.iter().position(|s| s.as_ref().map_or(false, |s| s.name.as_ref() == LOCKED));
+        let Some(script) = script.filter(|_| current > 0) else { return Ok(locked) };
+        for (i, pokemon) in inside.iter().enumerate().filter(|(_, p)| **p > 0) {
+            let at = (current * ROW + i as i32) as u32;
+            let caught = self.number(b"boxinfo15", at);
+            let nature = self.number(b"boxinfo13", at);
+            locked[i] = self.call(context, script, &[(*pokemon).into(), caught.into(), nature.into()])?.is_truthy();
+        }
+        Ok(locked)
+    }
+
     fn draw_pc(&mut self, context: &mut Context) -> gml::Result<()> {
         let this = context.this;
         let current = self.number(b"CAJA", 0).max(0);
@@ -115,6 +138,10 @@ impl Game {
         }
         for (i, &(x, y, w, h)) in slots.iter().enumerate() {
             self.pc_icon(context, shown(inside[i]), (x + w / 2.0).floor(), (y + h / 2.0).floor())?;
+        }
+        let locked = self.locked_slots(context, current, &inside)?;
+        for (&(x, y, w, h), _) in slots.iter().zip(&locked).filter(|(_, locked)| **locked) {
+            self.padlock(x + w - 4.0, y + h - 4.0);
         }
 
         // buttons
@@ -167,6 +194,11 @@ impl Game {
         self.text(315.0, 162.0, &format!("{}/{}", used, slots.len()), FONT_SMALL, 0.75, DIM, Halign::Right);
 
         self.pc_card(context, current, selected, held)?;
+        if usize::try_from(selected - 1).ok().and_then(|i| locked.get(i)) == Some(&true) && self.value(this, b"PK") != 0 {
+            self.box_shape(12.0, 93.0, 102.0, 11.0, 4.0, BACK);
+            self.padlock(19.0, 98.8);
+            self.text(67.0, 93.2, "No puede salir", FONT_SMALL, 0.8, LOCK, Halign::Middle);
+        }
 
         if self.number(b"touch_control", 0) != 0 {
             let mode = self.value(this, b"click_to_move");

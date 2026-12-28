@@ -192,11 +192,23 @@ impl Game {
         let ours = side(0, self.number(b"actual1", 0));
         let theirs = side(1, self.number(b"actual2", 0));
         let result = self.draw_battle(context, &ours, &theirs, x, y);
+        self.rules_mark(x, y);
         // as the game leaves them
         self.draw_font_id = FONT_NAMES;
         self.draw_halign = Halign::Left;
         self.draw_alpha = Real::from(1.0);
         result.map(|()| true)
+    }
+
+    /// The rules of the run that are on (mods since v10.41 leave them written in `mod_rg_hud`).
+    fn rules_mark(&mut self, x: f64, y: f64) {
+        let Some(Value::Str(text)) = self.global(b"mod_rg_hud", 0) else { return };
+        let text = text.as_ref().to_vec();
+        if text.iter().all(|c| *c == b' ') {
+            return
+        }
+        self.panel(x + 188.0, y + 309.0, 200.0, 12.0, 4.0, PANEL, EDGE, 0.7);
+        self.line(x + 288.0, y + 315.0, gml::String::from(text), 192.0, 0.7, TEXT, Halign::Middle);
     }
 
     fn side_number(&self, side: &Side, name: &str, index: i32) -> i32 {

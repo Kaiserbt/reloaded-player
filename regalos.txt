@@ -1,0 +1,7 @@
+# Regalos por código de Reloaded Player. Una línea por regalo, sin espacios:
+#   CODIGO|objeto|número de objeto|cantidad
+#   CODIGO|pokemon|número de Pokémon||nivel
+# Quita la línea (y haz commit) para desactivar un código. Cada partida reclama cada código una sola vez.
+# No se entregan Master Ball, objetos clave ni legendarios que no tengas capturados.
+# Ejemplo (quita el # para activarlo):
+# BIENVENIDA|pokemon|25||5

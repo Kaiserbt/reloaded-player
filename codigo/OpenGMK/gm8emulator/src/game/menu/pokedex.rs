@@ -1087,7 +1087,7 @@ impl Game {
         self.line(160.0, 14.0, title.as_slice().into(), 290.0, 0.95, TEXT, Halign::Middle);
 
         let mut index = Vec::new();
-        for i in 0..self.value(this, b"INDEX").min(101) {
+        for i in 0..self.value(this, b"INDEX").min(201) {
             let p = self.field(this, b"ListaOrden", i as u32).map_or(0, |v| v.round()) as u32;
             let at = |name: &[u8]| self.field(this, name, p).map_or(0, |v| v.round());
             if at(b"ListaPokemon") > 0 && at(b"ListaModo") == wanted {

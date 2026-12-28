@@ -6,6 +6,8 @@ mod bag;
 mod battle;
 mod choices;
 mod messages;
+mod modes;
+pub mod panel;
 mod pc;
 mod pokedex;
 mod screens;
@@ -91,7 +93,8 @@ impl Game {
             return Ok(false)
         }
         if script == search::MODAL {
-            return Ok(self.search_window(context)?
+            return Ok(self.panel_between(context)?
+                || self.search_window(context)?
                 || self.message_window(context)?
                 || self.choice_window(context)?
                 || self.other_window(context)?)

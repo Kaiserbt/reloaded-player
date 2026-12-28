@@ -1,6 +1,6 @@
 # Guía del mod de Reloaded Player
 
-Esta guía explica qué trae el mod (versión **v10.40**, incluida en **Reloaded Player v1.19.5**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
+Esta guía explica qué trae el mod (versión **v10.60**, incluida en **Reloaded Player v1.26.3**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
 
 Si buscas las teclas, mira [ATAJOS.md](ATAJOS.md). Si buscas cómo usar el programa, mira [GUIA_LAUNCHER.md](GUIA_LAUNCHER.md).
 
@@ -9,12 +9,12 @@ Si buscas las teclas, mira [ATAJOS.md](ATAJOS.md). Si buscas cómo usar el progr
 El mod es un cambio sobre **Pokémon Reloaded 1.9.3.2**. Añade:
 
 - Un menú propio con la tecla **F3**, con opciones para el jugador.
-- Teclas nuevas: **Q** abre el cuaderno de guías; **S** sigue una estela dentro del cuaderno, y fuera de él alterna colonia, raro, súper raro o desactivado; **J** te teletransporta a una célula Z si hay una en el mapa; **U** activa o desactiva el debilitamiento de los Pokémon enemigos al salir; **G** cura tu equipo en cualquier lugar. La lista completa está en [ATAJOS.md](ATAJOS.md).
+- Teclas nuevas: **Q** abre el cuaderno de guías; **S** sigue una estela dentro del cuaderno, y fuera de él alterna la colonia entre súper raros, raros y desactivada; **J** te teletransporta a una célula Z si hay una en el mapa; **U** activa o desactiva el debilitamiento de los Pokémon enemigos al salir; **G** cura tu equipo en cualquier lugar; **Inicio** abre los equipos guardados. La lista completa está en [ATAJOS.md](ATAJOS.md).
 - Pokémon nuevos (Fakemon) y megaevoluciones nuevas.
 - Megapiedras nuevas y una tienda de Puntos de Batalla (PB) que vende objetos y megapiedras.
 - Dinamax, Gigamax y Teracristalización, para ti y para los entrenadores.
-- Opciones de dificultad para las batallas contra rivales.
-- Equipos y objetos competitivos, para armar tu equipo sin tener que ir a buscar cada Pokémon.
+- Opciones de dificultad para las batallas contra rivales y modos de juego (Nuzlocke, aleatorio y otros).
+- Equipos competitivos armados con tus propios Pokémon y objetos recomendados para ellos.
 - Cambios visuales: puedes jugar con un Pokémon como protagonista, y la vista predeterminada muestra el doble de terreno (alejada x2).
 
 El mod no incluye el juego original. Necesitas tu propia copia de *Pokémon Reloaded 1.9.3.2*.
@@ -23,86 +23,84 @@ En la carpeta del juego, el mod se llama siempre `Pokemon Reloaded Mod.exe`.
 
 ## Menú del mod (F3)
 
-Pulsa **F3** durante el juego. Aparece el menú principal con 11 secciones:
+Pulsa **F3** durante el juego. Aparece el menú principal con 10 secciones:
 
 | Nº | Sección | Para qué sirve |
 |---|---|---|
-| 1 | Objetos y dinero | Dar objetos, dinero y cosas de la mochila |
-| 2 | Mis Pokémon (editar uno) | Cambiar un Pokémon de tu equipo |
-| 3 | PC portátil | Cajas, equipos guardados y herramientas del PC |
-| 4 | Ajustes de juego | Trucos y dificultad de combate |
-| 5 | Herramientas | Revisar la partida y otras utilidades |
-| 6 | Rival | Cambiar el nombre, la skin y el equipo del rival |
-| 7 | Pokémon salvajes y eventos | Forzar encuentros y activar eventos |
-| 8 | Skin de la protagonista | Cambiar tu personaje o jugar como un Pokémon |
-| 9 | Guía y ayuda | Guía de la historia, legendarios, cristales Z y megapiedras |
-| 10 | Frente de Batalla | Ganar retos del Frente de Batalla |
-| 11 | Súper crianza | Activa o quita la súper crianza |
+| 1 | Mis Pokémon | Cambiar, curar o generar Pokémon de tu equipo |
+| 2 | PC y equipos | Cajas y equipos guardados |
+| 3 | Objetos y dinero | Dar objetos y dinero, ordenar la mochila y DT infinitas |
+| 4 | Modos y dificultad | Modos de juego y dificultad de combate |
+| 5 | Crianza | Súper crianza, incubadora y rapidez al criar |
+| 6 | Salvajes y eventos | Forzar encuentros y activar eventos |
+| 7 | Frente de Batalla | Ganar retos del Frente de Batalla |
+| 8 | Personaje y rival | Cambiar tu personaje, jugar como un Pokémon y editar al rival |
+| 9 | Trucos y ayudas | Trucos de la partida |
+| 10 | Guía y ayuda | Guía de la historia, legendarios, cristales Z y megapiedras |
 
 Las secciones siguen la misma lógica: eliges una opción de la lista y el menú te pide lo que falte (un número, un nombre, un Pokémon de la lista).
 
-### 1. Objetos y dinero
+### 1. Mis Pokémon
 
-1. **Buscar objeto**: escribe parte del nombre y elige el objeto.
-2. **Agregar todas las DT (infinitas)**: pone las Directrices Técnicas en la mochila sin límite de uso. Con la opción 2 se pueden desactivar.
-3. **Agregar todas las MT y MO**: añade todas las Máquinas Técnicas y Ocultas.
-4. **Llenar un bolsillo**: rellena un bolsillo de la mochila.
-5. **Unir pilas repetidas**: junta los objetos repetidos en una sola pila.
-6. **Sumar dinero**: añade dinero a tu cuenta.
-7. **Sumar fichas de casino**: añade fichas del casino.
-8. **Vaciar un bolsillo**: deja vacío un bolsillo de la mochila.
+Aparecen tu equipo y dos opciones más:
 
-### 2. Mis Pokémon (editar uno)
+- **Curar a todo el equipo**.
+- **Generar Pokémon**: necesita un hueco libre en el equipo. No permite megas ni Fakemon, y los legendarios solo si ya los atrapaste jugando.
 
-Eliges un Pokémon de tu equipo y puedes cambiarle:
+Al elegir un Pokémon de tu equipo puedes cambiarle:
 
-1. **Salud**: lo cura del todo.
-2. **Nivel, IVs y NTVs**: cambia el nivel y las estadísticas ocultas.
-3. **Movimientos legales**: deja solo ataques que puede aprender.
-4. **Habilidad legal**: pone una habilidad que puede tener.
+1. **Nivel, IVs y NTVs**: cambia el nivel y las estadísticas ocultas.
+2. **Movimientos legales**: deja solo ataques que puede aprender.
+3. **Habilidad legal**: pone una habilidad que puede tener.
+4. **Habilidades externas**: cambia sus habilidades externas.
 5. **Evolucionar**: lo evoluciona en el acto.
 6. **Preevolucionar**: lo devuelve a su forma anterior.
-7. **Shiny o normal**: cambia su color.
-8. **Shiny solo visual**: cambia solo cómo se ve, sin cambiar sus datos.
-9. **Cambiar sexo**: cambia macho y hembra.
-10. **Mote, felicidad y datos de captura**: cambia el mote y otros datos.
-11. **Borrar el Pokémon**: lo elimina de tu partida. No se puede deshacer.
-12. **Clonar**: crea una copia del Pokémon.
-13. **Todo al máximo y habilidades externas**: pone sus valores al máximo.
+7. **Cambiar sexo**: cambia macho y hembra.
+8. **Mote, felicidad y datos de captura**: cambia el mote y otros datos.
+9. **Shiny o normal**: cambia su color.
+10. **Shiny solo visual**: cambia solo cómo se ve, sin cambiar sus datos.
+11. **Clonar**: crea una copia del Pokémon.
+12. **Borrar el Pokémon**: lo elimina de tu partida. No se puede deshacer.
 
-### 3. PC portátil
+### 2. PC y equipos
 
 1. **Abrir el PC (cajas y objetos)**: abre el PC con sus cajas.
-2. **Ordenar cajas por Pokédex**: ordena las cajas por número de Pokédex.
-3. **Desbloquear cajas**: abre todas las cajas.
-4. **Buscar en las cajas**: busca un Pokémon por nombre, mote o filtros (tipo, shiny, IVs). Al elegir uno puedes traerlo a tu equipo.
-5. **Equipos guardados**: guarda y carga equipos completos. Aquí están las opciones competitivas (ver más abajo).
-6. **Mover o liberar varios**: mueve o libera varios Pokémon a la vez.
-7. **Living dex**: completa las especies de la Pokédex.
+2. **Buscar en las cajas**: busca un Pokémon por nombre, mote o filtros (tipo, shiny, IVs). Al elegir uno puedes traerlo a tu equipo.
+3. **Equipos guardados (tecla Inicio)**: guarda y carga equipos completos. Aquí están las opciones competitivas (ver más abajo).
+4. **Ordenar cajas por Pokédex**: ordena las cajas que elijas por número de Pokédex.
+5. **Mover o liberar varios**: mueve o libera varios Pokémon a la vez.
+6. **Desbloquear cajas**: aumenta el número de cajas, hasta 149. Las nuevas no se pueden quitar.
 
-#### Equipos guardados: equipo competitivo y objetos competitivos
+#### Equipos guardados
 
-Dentro de **Equipos guardados** hay dos opciones nuevas desde la v10.40:
+Hay 8 huecos. Se abren desde este menú o con la tecla **Inicio** fuera del combate. En un hueco ocupado puedes usar el equipo, cambiarle el nombre, sustituirlo por el equipo actual o borrarlo de la lista.
 
-- **Armar equipo competitivo**: elige seis Pokémon de tu equipo y de tus cajas. El mod los escoge por sus estadísticas base y el nivel, procurando que tengan tipos variados y que no se repita la misma especie. Guarda el resultado como "Competitivo" y "Mi equipo" en la lista. **No mueve nada** hasta que pulses "Usar este equipo".
-- **Objetos competitivos para mi equipo**: asigna a cada Pokémon de tu equipo un objeto según su papel. Puedes usar los objetos de tu mochila o pedir que te los genere gratis. Sigue una regla de tipos y estadísticas, no repite objeto y pone como máximo una megapiedra. Muestra la lista y te pide confirmar antes de cambiar nada. El objeto que tenía cada Pokémon vuelve a la mochila.
+Además hay dos opciones:
+
+- **Armar equipo competitivo**: eliges el tipo de equipo (equilibrado, ofensivo, defensivo, veloz u otra versión). El mod escoge hasta seis Pokémon de tu equipo y de tus cajas por sus estadísticas base y el nivel, procurando que tengan tipos variados y que no se repita la misma especie. Antes de guardarlo puedes ver otra versión. Se guarda en un hueco libre, o te pregunta cuál reemplazar si la lista está llena, y si queda sitio guarda también tu equipo actual como "Mi equipo". **No mueve nada** hasta que pulses "Usar este equipo".
+- **Objeto para un Pokémon**: eliges un Pokémon de tu equipo y el mod te muestra objetos recomendados y los demás de tu mochila. El objeto que llevaba vuelve a la mochila.
 
 Ninguna de estas dos opciones usa datos de Showdown: funcionan con los Pokémon y objetos que ya tienes.
 
-### 4. Ajustes de juego
+### 3. Objetos y dinero
 
-Trucos y opciones de la partida. Se guardan con la partida.
+1. **Buscar objeto**: escribe parte del nombre y elige el objeto.
+2. **Sumar dinero**: añade dinero a tu cuenta.
+3. **Sumar fichas de casino**: añade fichas del casino.
+4. **Unir pilas repetidas**: junta los objetos repetidos en una sola pila.
+5. **Vaciar un bolsillo**: deja vacío un bolsillo de la mochila.
+6. **DT infinitas: Sí o No**: con *Sí*, las Directrices Técnicas no se gastan al usarlas. No añade DT a la mochila.
 
-- **Captura segura**: sí o no.
-- **Truco de PS** y **Truco de PP**: sí o no.
-- **Experiencia por**, **Dinero por**, **Rapidez al criar** y **Rapidez al incubar**: multiplican lo que ganas o lo que tardas.
-- **Enemigos**: normales, debilitados o sencillos.
+La mochila admite hasta 900 objetos, 200 objetos clave, 80 Poké Balls y 150 bayas.
+
+### 4. Modos y dificultad
+
+Se guarda con la partida.
+
+- **Modos de juego**: Nuzlocke, aleatorio, tope de nivel, monotipo, modo inverso, combates VGC, sin grindeo, frecuencia de shiny, clima y presets recomendados. No se aplican hasta que confirmes.
+- **Registro del reto**: el registro de tu reto.
 - **Dificultad de combate**: Normal, Más difícil o Muy difícil. Cambia cómo juegan los rivales (ver la sección de dificultad más abajo).
 - **Elegir opciones de dificultad**: un submenú para encender o apagar cada mejora de la dificultad por separado.
-- **Salvajes**: normales, raros o súper raros.
-- **Atravesar todo (no guardes)**: te deja atravesar paredes. No guardes la partida con esta opción activa.
-- **Marcas ! en NPC**: muestra un signo de exclamación encima de los personajes con algo que decirte.
-- **Dar todas las células de Zygarde**: da las células necesarias para Zygarde.
 
 #### Elegir opciones de dificultad
 
@@ -119,59 +117,27 @@ Solo tienen efecto con **Dificultad de combate** en *Más difícil* o *Muy difí
 
 Todos están activos por defecto. Apagar uno desactiva solo esa mejora.
 
-### 5. Herramientas
+### 5. Crianza
 
-1. **Revisar mi partida**: muestra un resumen de tu partida.
-2. **Códigos del juego**: códigos del juego original.
-3. **Crear listas de objetos y Pokémon**: genera listas de objetos y Pokémon.
-4. **Guardar imágenes de los personajes**: guarda imágenes de los personajes.
-5. **Curar al terminar combates**: sí o no. Cura a tu equipo al terminar cada combate.
+- **Súper crianza**: activa o quita la súper crianza. Con ella activa, los huevos nacen con los IVs y NTVs al máximo.
+- **Incubadora y crianza**: muestra cómo van los huevos de tu equipo y permite dejar uno a punto de nacer. Con **Criar con dos Pokémon** eliges dos del equipo o del PC y generas su huevo; los padres no se mueven.
+- **Rapidez al criar** y **Rapidez al incubar**: aceleran la crianza y la incubación.
 
-### 6. Rival
+Se guarda con la partida.
 
-1. **Cambiar nombre**: cambia el nombre del rival.
-2. **Cambiar skin**: cambia cómo se ve el rival.
-3. **Cambiar inicial**: cambia el Pokémon inicial del rival.
-4. **Equipo del rival**: cambia el equipo del rival.
-5. **Ver datos del rival**: muestra los datos del rival.
-6. **Volver al rival original**: deshace los cambios.
+### 6. Salvajes y eventos
 
-### 7. Pokémon salvajes y eventos
+1. **Combate salvaje ahora**: inicia un combate con un Pokémon salvaje. Puedes elegir su nivel, si es shiny, su sexo y una **horda** (de 2 a 6 Pokémon).
+2. **Áreas/DexNav: mostrar todos**: activa o quita las áreas del DexNav.
+3. **Reactivar legendarios y únicos fallados**: vuelve a activar los legendarios y únicos que ya no aparecían.
+4. **Registrar todos los Unown**: registra todas las formas de Unown en la Pokédex.
+5. **Repoblar la Cueva Paleo**: vuelve a llenar la cueva con Pokémon.
+6. **Recibir Fakemon**: añade un Fakemon a tu partida.
+7. **Regalos por código**: entrega los regalos activos, si hay alguno. La lista la descarga el launcher.
+8. **Dar todas las células de Zygarde**: da las células necesarias para Zygarde.
+9. **Quitar todos los torbellinos**.
 
-1. **Combate salvaje ahora**: inicia un combate con un Pokémon salvaje. Puedes elegir una **horda** (de 2 a 6 Pokémon del mismo tipo, nivel y sexo).
-2. **Forzar el próximo de la hierba**: decide qué Pokémon sale la próxima vez que camines por la hierba. También puede ser una horda.
-3. **Quitar lo forzado**: cancela lo anterior.
-4. **Áreas/DexNav: mostrar todos**: activa o quita las áreas del DexNav.
-5. **Reactivar legendarios y únicos fallados**: vuelve a activar los legendarios y únicos que ya no aparecían.
-6. **Registrar todos los Unown**: registra todas las formas de Unown en la Pokédex.
-7. **Repoblar la Cueva Paleo**: vuelve a llenar la cueva con Pokémon.
-8. **Recibir Fakemon**: añade un Fakemon a tu partida.
-
-### 8. Skin de la protagonista
-
-1. **Elegir personaje**: elige entre los 10 protagonistas o los 362 entrenadores.
-2. **Volver a la skin original**: vuelve a tu personaje de siempre.
-3. **Jugar como un Pokémon**: tu protagonista se ve como el Pokémon que elijas. Tiene tres opciones:
-   - *Buscar Pokémon por nombre*: escribe parte del nombre y elige.
-   - *Elegir por número*: escribe su número de Pokédex.
-   - *Versión shiny*: cambia a la versión shiny del mismo Pokémon.
-   - *Volver al protagonista normal*: vuelves a tu personaje de siempre.
-
-  Solo cambia cómo se ve tu personaje en el mapa. Algunos movimientos del mapa (como surf o cortar) los hace el Pokémon elegido si tiene la medalla y la habilidad necesarias. El retrato grande de los diálogos sigue siendo el de tu personaje. Se guarda con la partida.
-
-### 9. Guía y ayuda
-
-Una guía propia del mod, con pasos de la historia y misiones:
-
-1. **Siguiente paso de la historia**: te lleva al paso siguiente de la guía.
-2. **Historia por capítulos**: elige en qué capítulo estás.
-3. **Seguir una misión activa**: marca una misión para seguirla.
-4. **Legendarios**: dónde encontrar los legendarios.
-5. **Cristales Z**: dónde están los cristales Z.
-6. **Megapiedras**: dónde conseguir las megapiedras.
-7. **Dejar de seguir / opciones**: quita el rastro de luz que señala el camino, o muestra u oculta el aviso superior.
-
-### 10. Frente de Batalla
+### 7. Frente de Batalla
 
 Elige el edificio del Frente de Batalla y marca la victoria:
 
@@ -185,9 +151,44 @@ Elige el edificio del Frente de Batalla y marca la victoria:
 8. Ganar la lotería.
 9. Victorias en el Café Primera Línea.
 
-### 11. Súper crianza
+### 8. Personaje y rival
 
-La opción 11 del menú del mod **solo activa o desactiva** la súper crianza. Con ella activa, los huevos nacen con los IVs y NTVs al máximo. Se guarda con la partida.
+1. **Elegir personaje**: elige entre los 10 protagonistas o los 362 entrenadores.
+2. **Volver a la skin original**: vuelve a tu personaje de siempre.
+3. **Jugar como un Pokémon**: tu protagonista se ve como el Pokémon que elijas. Puedes escoger la versión shiny y volver al protagonista normal.
+
+   Solo cambia cómo se ve tu personaje en el mapa. Algunos movimientos del mapa (como surf o cortar) los hace el Pokémon elegido si tiene la medalla y la habilidad necesarias. El retrato grande de los diálogos sigue siendo el de tu personaje. Se guarda con la partida.
+4. **Rival: cambiar nombre**: cambia el nombre del rival.
+5. **Rival: cambiar skin**: cambia cómo se ve el rival.
+6. **Rival: cambiar inicial**: cambia el Pokémon inicial del rival.
+7. **Rival: equipo**: cambia el equipo del rival.
+8. **Rival: ver datos**: muestra los datos del rival.
+9. **Rival: volver al original**: deshace los cambios.
+
+### 9. Trucos y ayudas
+
+Se guardan con la partida.
+
+- **Captura segura**: sí o no.
+- **Truco de PS** y **Truco de PP**: sí o no.
+- **Experiencia por** y **Dinero por**: multiplican lo que ganas.
+- **Salvajes**: normales, raros o súper raros.
+- **Curar al terminar combates**: sí o no. Cura a tu equipo al terminar cada combate, salvo en los desafíos del Frente de Batalla.
+- **Debilitar rivales**: normales, debilitados o sencillos.
+
+Las marcas **!** de los NPC ya no están en este menú: se eligen en **Opciones** del launcher, para partidas nuevas.
+
+### 10. Guía y ayuda
+
+Una guía propia del mod, con pasos de la historia y misiones:
+
+1. **Siguiente paso de la historia**: te lleva al paso siguiente de la guía.
+2. **Historia por capítulos**: elige en qué capítulo estás.
+3. **Seguir una misión activa**: marca una misión para seguirla.
+4. **Legendarios**: dónde encontrar los legendarios.
+5. **Cristales Z**: dónde están los cristales Z.
+6. **Megapiedras**: dónde conseguir las megapiedras.
+7. **Dejar de seguir / opciones**: quita el rastro de luz que señala el camino, o muestra u oculta el aviso superior.
 
 ## Dinamax, Gigamax, megaevoluciones y Teracristalización
 
@@ -257,16 +258,17 @@ Las formas nuevas y los Fakemon aparecen en la Pokédex. Cada Pokémon nuevo tie
 
 ## Cambios visuales y de juego
 
-- **Vista alejada x2**: la vista predeterminada muestra el doble de terreno. Es un alejamiento doble, no una ampliación. Con **Shift+Z** se restablece la cámara original. Las interfaces se escalan para que se vean bien.
+- **Vista alejada x2**: la vista predeterminada muestra el doble de terreno. Es un alejamiento doble, no una ampliación. Con **Shift+Z** se alterna entre la cámara normal y la alejada. Las interfaces se escalan para que se vean bien.
 - **Minimapa**: muestra imágenes reales del mapa.
 - **Mapa en vivo**: un mapa que se ve arriba a la derecha. Se muestra u oculta con Ctrl+M en el launcher.
 - **Menús y letra**: los menús nuevos del combate, el equipo, la mochila, las tiendas y la Pokédex son del launcher, no del mod. Puedes apagarlos en Opciones del launcher.
 - **Combates**: la ficha del Pokémon y las barras de vida son nuevas. Las listas de movimientos y el panel de combate muestran los movimientos Max cuando están activos.
 - **Estados rápidos**: guardan el momento exacto de la partida. Se explican en [GUIA_LAUNCHER.md](GUIA_LAUNCHER.md).
+- **Salón de la fama**: muestra la foto de las ligas que ganes desde ahora. En las anteriores avisa de que no hay foto guardada.
 
 ## Tiendas de Puntos de Batalla
 
-La tienda de PB vende objetos y megapiedras. Los precios se pueden cambiar con el Editor de tiendas (`Editor de tiendas.exe`, en la carpeta del juego). No es necesario para jugar.
+La tienda de PB vende objetos y megapiedras.
 
 ## Qué no incluye el mod
 

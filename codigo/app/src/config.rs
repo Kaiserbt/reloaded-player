@@ -64,6 +64,8 @@ pub struct Options {
     pub sharp: bool,
     /// Menús del juego dibujados en Rust con aspecto nuevo (por ahora, el del equipo).
     pub modern_menus: bool,
+    /// Marcas ! en los NPC en las partidas nuevas (las ya empezadas conservan su valor).
+    pub npc_marks: bool,
     /// Letra de los textos del juego (una de FONTS).
     #[serde(default)]
     pub font: String,
@@ -122,7 +124,7 @@ pub const LITE: bool = cfg!(target_vendor = "win7");
 
 impl Default for Options {
     fn default() -> Self {
-        Self { emulator: PathBuf::new(), backup_before_play: true, max_auto_backups: 10, classic: false, livemap: !LITE, smooth: !LITE, sharp: true, modern_menus: true, font: "segoe".into(), new_letters: None, look_version: LOOK, gamepad: PAD_DEFAULT }
+        Self { emulator: PathBuf::new(), backup_before_play: true, max_auto_backups: 10, classic: false, livemap: !LITE, smooth: !LITE, sharp: true, modern_menus: true, npc_marks: true, font: "segoe".into(), new_letters: None, look_version: LOOK, gamepad: PAD_DEFAULT }
     }
 }
 

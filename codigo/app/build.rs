@@ -5,7 +5,9 @@ use std::path::Path;
 
 /// Carpeta de donde se toman los archivos del mod al compilar.
 const SOURCE: &str = "../Pokemon Reloaded 1.9.3.2";
-const MOD_EXE: &str = "Proyecto Reloaded 1.9.3.2 (mod v10.40 Pokemon).exe";
+const MOD_EXE: &str = "Proyecto Reloaded 1.9.3.2 (mod v10.60 Pokemon).exe";
+/// Carpeta del exe del mod (el resto del paquete sale de SOURCE).
+const MOD_DIR: &str = "../../mod";
 /// Nombre con el que se instala: siempre el mismo (MOD_FILE en src/modpack.rs).
 const MOD_FILE: &str = "Pokemon Reloaded Mod.exe";
 const MAPS: usize = 717;
@@ -61,7 +63,7 @@ fn main() {
 
     // emulador que va dentro: la versión de Windows 7 indica el suyo en EMULADOR_EXE
     println!("cargo:rerun-if-env-changed=EMULADOR_EXE");
-    let emu = std::env::var("EMULADOR_EXE").unwrap_or_else(|_| "../OpenGMK/target/release/gm8emulator.exe".into());
+    let emu = std::env::var("EMULADOR_EXE").unwrap_or_else(|_| "../../target/release/x86_64-pc-windows-msvc/release/gm8emulator.exe".into());
     let emu = root.join(emu);
     println!("cargo:rerun-if-changed={}", emu.display());
     let out_dir = std::env::var("OUT_DIR").unwrap();
@@ -77,7 +79,7 @@ fn main() {
     let mut data = Vec::new();
     index.extend((names.len() as u32).to_le_bytes());
     for name in &names {
-        let path = src.join(if name == MOD_FILE { MOD_EXE } else { name });
+        let path = if name == MOD_FILE { root.join(MOD_DIR).join(MOD_EXE) } else { src.join(name) };
         println!("cargo:rerun-if-changed={}", path.display());
         let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("falta {}: {e}", path.display()));
         index.extend((name.len() as u32).to_le_bytes());

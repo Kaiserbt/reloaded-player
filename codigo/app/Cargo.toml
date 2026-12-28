@@ -1,9 +1,10 @@
 [package]
 name = "reloaded-player"
-version = "1.19.5"
+version = "1.26.3"
 edition = "2024"
 
 [dependencies]
+base64 = "0.23"
 chrono = "0.4.46"
 eframe = "0.29"
 encoding_rs = "0.8.44"

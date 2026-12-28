@@ -155,7 +155,7 @@ fn base_url() -> String {
 /// Solo HTTPS, también en las redirecciones, con las autoridades que van dentro del exe:
 /// así funciona en un Windows 7 sin actualizar.
 #[allow(deprecated)] // ring no lleva cifrado poscuántico, pero se compila en todos los Windows
-fn agent(total: Option<Duration>) -> ureq::Agent {
+pub(crate) fn agent(total: Option<Duration>) -> ureq::Agent {
     use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
     let tls = TlsConfig::builder()
         .provider(TlsProvider::Rustls)
@@ -275,6 +275,28 @@ fn download(info: &FileInfo, dir: &Path, progress: &Progress) -> Result<PathBuf,
         let _ = std::fs::remove_file(&path);
     }
     result.map(|()| path)
+}
+
+/// El exe del mod completo, sacado del contenido publicado. Solo vale si es exactamente el pedido.
+pub fn download_mod_exe(size: u64, hash: &str) -> Result<Vec<u8>, String> {
+    let c = check()?.content;
+    if c.format != CONTENT_FORMAT || !good_file(&c.file, CONTENT_FILE) {
+        return Err("lo publicado no sirve para este launcher".into())
+    }
+    let work = downloads_dir().join(format!("exe-{}-{}", std::process::id(), chrono::Local::now().format("%H%M%S%3f")));
+    std::fs::create_dir_all(&work).map_err(|e| format!("No se pudo crear {}: {e}", work.display()))?;
+    let get = || {
+        let zip = download(&c.file, &work, &Progress::default())?;
+        let files = work.join("contenido");
+        let manifest = unpack(&zip, &files, c.version)?;
+        if !manifest.files.iter().any(|f| f.path == manifest.mod_exe && f.size == size && f.sha256.eq_ignore_ascii_case(hash)) {
+            return Err(format!("lo publicado trae otro exe del mod ({})", manifest.mod_version))
+        }
+        std::fs::read(files.join(&manifest.mod_exe)).map_err(|e| e.to_string())
+    };
+    let result = get();
+    let _ = std::fs::remove_dir_all(&work);
+    result
 }
 
 // ---------- preparar: descargar y comprobar todo sin tocar nada ----------

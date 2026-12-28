@@ -6,7 +6,7 @@ use crate::{
     action, asset,
     game::{
         draw, external, gm_save::GMSave, model, particle, pathfinding, platform, replay, surface::Surface,
-        transition::UserTransition, view::View, Game, GameClock, GetAsset, PlayType, SceneChange, Version,
+        testrun, transition::UserTransition, view::View, Game, GameClock, GetAsset, PlayType, SceneChange, Version,
     },
     gml::{
         self,
@@ -592,7 +592,7 @@ impl Game {
 
     #[cfg(feature = "fotos")]
     pub fn save_sharp(&mut self, name: &str) -> bool {
-        let Some((mut pixels, w, h)) = self.renderer.sharp_pixels(6) else { return false };
+        let Some((mut pixels, w, h)) = self.renderer.sharp_pixels(std::env::var("FOTOS_ESCALA").ok().and_then(|n| n.parse().ok()).unwrap_or(6)) else { return false };
         pixels.chunks_exact_mut(4).for_each(|p| p[3] = 255);
         _ = image::RgbaImage::from_vec(w, h, pixels).unwrap().save(format!("{}_nitida.png", name));
         true
@@ -7004,9 +7004,131 @@ impl Game {
         unimplemented!("Called unimplemented kernel function splash_show_web")
     }
 
-    // Not supported yet: GM8 shows a modal image window. Ignored so the game keeps running.
-    pub fn show_image(&mut self, _args: &[Value]) -> gml::Result<Value> {
-        eprintln!("Warning: show_image is not supported, ignored");
+    /// Reloaded Player: the picture is shown inside the game window, fitted and centred, instead of in
+    /// a window of its own. `delay` > 0 closes it after that many ms; otherwise Z, X, Esc or a click do.
+    /// The script stays here meanwhile, so no frame runs and nothing below gets the keys.
+    pub fn show_image(&mut self, args: &[Value]) -> gml::Result<Value> {
+        // `full` changes nothing: there is only the game window
+        let (fname, _full, delay) = expect_args!(args, [bytes, int, int])?;
+        // a recording has no one to close the picture
+        if self.play_type != PlayType::Normal || testrun::checking() || self.close_requested {
+            return Ok(Default::default())
+        }
+        let fname = self.decode_str(fname.as_ref()).into_owned();
+        let path = file::to_path(&fname);
+        if !file::file_exists(path.as_ref()) {
+            return Ok(Default::default())
+        }
+        let image = match file::load_image(path.as_ref()) {
+            Ok(image) => image,
+            Err(e) => {
+                eprintln!("Warning: show_image could not load {}: {}", fname, e);
+                return Ok(Default::default())
+            },
+        };
+        let (width, height) = image.dimensions();
+        let (screen_w, screen_h) = (f64::from(self.unscaled_width), f64::from(self.unscaled_height));
+        let atlas = match self.renderer.upload_sprite(image.into_raw().into_boxed_slice(), width as _, height as _, 0, 0) {
+            Ok(atlas) => atlas,
+            Err(e) => {
+                eprintln!("Warning: show_image could not show {}: {}", fname, e);
+                return Ok(Default::default())
+            },
+        };
+        let scale = (screen_w / f64::from(width)).min(screen_h / f64::from(height));
+
+        // draw over the whole screen, then restore the game's render state
+        let model = self.renderer.get_model_matrix();
+        let blend = self.renderer.get_alpha_blending();
+        let blend_mode = self.renderer.get_blend_mode();
+        let colour_blend = self.renderer.get_colour_blending();
+        let interpolation = self.renderer.get_pixel_interpolation();
+        let depth_test = self.renderer.get_depth_test();
+        let fog = self.renderer.get_fog();
+        let lighting = self.renderer.get_lighting_enabled();
+        let perspective = self.renderer.get_perspective();
+        #[rustfmt::skip]
+        self.renderer.set_model_matrix([
+            1.0, 0.0, 0.0, 0.0,
+            0.0, 1.0, 0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0,
+            0.0, 0.0, 0.0, 1.0,
+        ]);
+        self.renderer.set_alpha_blending(true);
+        self.renderer.set_blend_mode(BlendType::SrcAlpha, BlendType::InvSrcAlpha);
+        self.renderer.set_colour_blending(true);
+        self.renderer.set_pixel_interpolation(scale < 1.0);
+        self.renderer.set_depth_test(false);
+        self.renderer.set_fog(None);
+        self.renderer.set_lighting_enabled(false);
+        self.renderer.set_perspective(false);
+        self.renderer.reset_target();
+        self.renderer.clear_view(0.into(), 1.0);
+        self.renderer.draw_sprite(
+            atlas,
+            ((screen_w - f64::from(width) * scale) / 2.0).floor(),
+            ((screen_h - f64::from(height) * scale) / 2.0).floor(),
+            scale,
+            scale,
+            0.0,
+            0xFFFFFF,
+            1.0,
+        );
+        self.renderer.flush_queue();
+        self.renderer.smooth_reset();
+
+        const CLOSE_KEYS: [u8; 3] = [0x5A, 0x58, 0x1B]; // Z, X, Esc
+        const TICK: std::time::Duration = std::time::Duration::from_millis(16);
+        let held = |game: &Self| {
+            CLOSE_KEYS.iter().any(|&key| game.input.keyboard_check(key)) || game.input.mouse_check_button_any()
+        };
+        let start = std::time::Instant::now();
+        // a key or button that was already down doesn't close it until it's pressed again
+        let mut armed = false;
+        while !self.close_requested {
+            armed |= !held(self);
+            self.input.step();
+            self.process_window_events();
+            if delay > 0 {
+                if start.elapsed().as_millis() >= delay as u128 {
+                    break
+                }
+            } else if armed
+                && (CLOSE_KEYS.iter().any(|&key| self.input.keyboard_check_pressed(key))
+                    || self.input.mouse_check_button_pressed_any())
+            {
+                // wait for the release, so the next picture or menu doesn't get the same press
+                while !self.close_requested && held(self) {
+                    datetime::sleep(TICK);
+                    self.process_window_events();
+                }
+                break
+            }
+            let (window_w, window_h) = self.window_inner_size;
+            self.renderer.present(window_w, window_h, self.scaling);
+            datetime::sleep(TICK);
+        }
+        // the game must not see what closed the picture (Esc would also end it)
+        self.input.keyboard_clear_all();
+        self.input.mouse_clear_all();
+        self.input.set_keyboard_lastkey(0);
+        if let GameClock::SpoofedNanos(t) = &mut self.clock {
+            *t += start.elapsed().as_nanos();
+        }
+
+        self.renderer.delete_sprite(atlas);
+        self.renderer.set_model_matrix(model);
+        self.renderer.set_alpha_blending(blend);
+        self.renderer.set_blend_mode(blend_mode.0, blend_mode.1);
+        self.renderer.set_colour_blending(colour_blend);
+        self.renderer.set_pixel_interpolation(interpolation);
+        self.renderer.set_depth_test(depth_test);
+        self.renderer.set_fog(fog);
+        self.renderer.set_lighting_enabled(lighting);
+        self.renderer.set_perspective(perspective);
+        if let Some(surf) = self.surface_target.and_then(|id| self.surfaces.get(id)) {
+            self.renderer.set_target(surf.atlas_ref);
+        }
         Ok(Default::default())
     }
 

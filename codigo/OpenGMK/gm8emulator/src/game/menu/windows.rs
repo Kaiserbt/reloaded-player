@@ -37,14 +37,11 @@ const HIDE_SIGN: [i32; 2] = [386, 273];
 /// Scripts of the game.
 const BIG_VIEW: usize = 7264;
 const COLOUR_OF_LIST: usize = 7231;
-const POKEMON_NAME: usize = 6662;
 
 const STEREO_BUTTONS: i32 = 2894;
-const BAD: i32 = rgb(236, 92, 92);
-const DANGER: i32 = rgb(255, 176, 160);
 
 impl Game {
-    fn set_global(&mut self, name: &[u8], value: Value) {
+    pub(super) fn set_global(&mut self, name: &[u8], value: Value) {
         if let Some(id) = self.compiler.find_field_id(name) {
             match self.globals.fields.get_mut(&id) {
                 Some(field) => field.set(0, value),
@@ -83,15 +80,14 @@ impl Game {
         }
         let context = &*context;
         self.inside_view(context, MODAL, FIRST_WINDOW, |game| {
-            let (view_x, view_y, view_w, view_h) = game.view_corner();
+            let (view_x, view_y, view_w, _) = game.view_corner();
             let big = game.call(context, BIG_VIEW, &[])?.is_truthy();
             // the game's own offsets: some windows are centred, the others are at a fixed place
             let centre = view_x + view_w / 2.0;
             let fixed = view_x + if big { 88.0 } else { 40.0 };
             let top = view_y + if big { 99.0 } else { 0.0 };
             match kind {
-                OPTIONS => game.option_window(context, centre - 150.0, view_y + (view_h - 172.0) / 2.0),
-                LONG_LIST => game.long_list(context, centre - 150.0, view_y + (view_h - 172.0) / 2.0),
+                OPTIONS | LONG_LIST => game.panel_window(context, kind),
                 NUMBER => {
                     game.number_window(centre - 120.0, view_y + if big { 99.0 } else { 16.0 }, big);
                     Ok(())
@@ -374,141 +370,5 @@ impl Game {
             let label = self.shown(b"optionSelection", chosen);
             self.line(x + 160.0, y + 114.0, label, 200.0, 0.9, PICKED, Halign::Middle);
         }
-    }
-
-    /// The frame of the windows of the mod, as in its search: title above and help below.
-    fn mod_window(&mut self, x: f64, y: f64, title: gml::String, help: &str) {
-        self.panel(x - 1.0, y - 1.0, 302.0, 174.0, 8.0, BACK, GOLD, 1.0);
-        self.line(x + 150.0, y + 10.5, title, 220.0, 1.0, GOLD, Halign::Middle);
-        let help = self.to_game_text(help);
-        self.line(x + 150.0, y + 164.5, help, 284.0, 0.85, DIM, Halign::Middle);
-    }
-
-    /// How far a list of `total` rows is, nine at a time.
-    fn scroll_mark(&mut self, x: f64, y: f64, first: i32, total: i32) {
-        if total > 9 {
-            let share = 134.0 / f64::from(total);
-            self.box_shape(x, y, 2.5, 134.0, 1.2, PANEL);
-            self.box_shape(x, y + share * f64::from(first - 1), 2.5, share * 9.0, 1.2, GOLD);
-        }
-    }
-
-    /// The long lists of the mod.
-    fn long_list(&mut self, context: &Context, x: f64, y: f64) -> gml::Result<()> {
-        let total = self.number(b"drawModalParam", 0) + 1;
-        let chosen = match self.number(b"drawModalSel", 0) {
-            0 => total,
-            n => n,
-        };
-        let first = 1.max((chosen - 4).min(total - 8));
-        self.set_global(b"drawModalIni", first.into());
-        let title = self.global_string(b"drawModalText", 0);
-        let (yes, no) = (self.key_label(context, b"key_ex_dialogo1")?, self.key_label(context, b"key_ex_dialogo2")?);
-        let (yes, no) = (self.decode_str(yes.as_ref()).into_owned(), self.decode_str(no.as_ref()).into_owned());
-        self.mod_window(x, y, title, &format!("{}: elegir   ·   {}: volver   ·   Izq./Der.: saltar 8", yes, no));
-        let place = self.to_game_text(&format!("{}/{}", chosen, total));
-        self.line(x + 293.0, y + 10.5, place, 32.0, 0.75, DIM, Halign::Right);
-        for row in first..=(first + 8).min(total) {
-            let top = y + 21.0 + 15.0 * f64::from(row - first);
-            let selected = row == chosen;
-            self.row_box(x + 4.0, top, 287.0, 14.0, selected);
-            let last = row == total;
-            let text = if last { self.shown(b"drawModalMenuText", 0) } else { self.shown(b"optionSelection", row) };
-            let colour = if selected { PICKED } else if last { DANGER } else { TEXT };
-            self.line(x + 147.5, top + 7.0, text, 271.0, 0.95, colour, Halign::Middle);
-        }
-        self.scroll_mark(x + 294.0, y + 21.0, first, total);
-        Ok(())
-    }
-
-    /// The options of the mod: 1 a number, 2 one of several, 3 a button, 4 a button that asks twice,
-    /// 5 something that is chosen in another window, 0 only text.
-    fn option_window(&mut self, context: &Context, x: f64, y: f64) -> gml::Result<()> {
-        let total = self.number(b"mf_n", 0);
-        let chosen = self.number(b"mf_s", 0);
-        let first = 1.max((chosen - 4).min(total - 8));
-        let pokemon = self.number(b"mf_p", 0);
-        let right = if pokemon > 0 { 198.0 } else { 292.0 };
-        let action = match self.number(b"mf_k", chosen.max(0) as u32) {
-            1 => "Izq./Der. o escribe el número",
-            2 => "Izq./Der.: cambiar",
-            3 => "Enter: aplicar",
-            4 => "Enter dos veces: aplicar",
-            _ => "Enter: elegir",
-        };
-        let title = self.global_string(b"drawModalText", 0);
-        self.mod_window(x, y, title, &format!("{}   ·   Arriba/Abajo: moverse   ·   Esc: volver", action));
-        self.box_shape(x + 283.0, y + 3.0, 13.0, 13.0, 4.0, BUTTON);
-        self.text(x + 289.5, y + 3.0, "X", FONT_SMALL, 0.9, TEXT, Halign::Middle);
-
-        for row in first..=(first + 8).min(total) {
-            let top = y + 21.0 + 15.0 * f64::from(row - first);
-            let (middle, width) = (top + 7.0, right - 4.0);
-            let selected = row == chosen;
-            let kind = self.number(b"mf_k", row as u32);
-            let text = self.shown(b"mf_t", row);
-            match kind {
-                3 | 4 => {
-                    let sure = kind == 4 && self.number(b"mf_c", 0) == row;
-                    let (fill, edge) = match (selected, sure) {
-                        (true, true) => (mix(BAD, PANEL, 0.35), BAD),
-                        (true, false) => (PANEL_SELECTED, GOLD),
-                        _ => (BUTTON, EDGE),
-                    };
-                    self.panel(x + 4.0, top, width, 14.0, 4.5, fill, edge, 0.75);
-                    let text = if selected && sure { self.to_game_text("Pulsa otra vez para confirmar") } else { text };
-                    let colour = if kind == 4 { DANGER } else if selected { PICKED } else { TEXT };
-                    self.line(x + 4.0 + width / 2.0, middle, text, width - 20.0, 0.9, colour, Halign::Middle);
-                },
-                1 | 2 | 5 => {
-                    self.row_box(x + 4.0, top, width, 14.0, selected);
-                    self.line(x + 11.0, middle, text, right * 0.5 - 14.0, 0.9, TEXT, Halign::Left);
-                    let value = match kind {
-                        1 => self.shown(b"mf_v", row),
-                        2 => {
-                            let options = self.shown(b"mf_o", row);
-                            let at = self.number(b"mf_v", row as u32).max(0) as usize;
-                            options.as_ref().split(|b| *b == b'|').nth(at).unwrap_or(b"").into()
-                        },
-                        _ => self.shown(b"mf_o", row),
-                    };
-                    let (from, to) = (x + right * 0.5 + 4.0, x + right - 2.0);
-                    self.box_shape(from, top + 1.5, to - from, 11.0, 3.5, BACK);
-                    let colour = if selected { PICKED } else { TEXT };
-                    self.line((from + to) / 2.0, middle, value, to - from - 26.0, 0.85, colour, Halign::Middle);
-                    let tone = if selected { GOLD } else { DIM };
-                    if kind == 5 {
-                        let more = self.to_game_text("...");
-                        self.line(to - 7.0, middle - 1.0, more, 10.0, 0.9, tone, Halign::Middle);
-                    } else {
-                        self.triangle([(from + 4.0, middle), (from + 7.5, middle - 3.0), (from + 7.5, middle + 3.0)], tone);
-                        self.triangle([(to - 4.0, middle), (to - 7.5, middle - 3.0), (to - 7.5, middle + 3.0)], tone);
-                    }
-                },
-                _ => self.line(x + 4.0 + width / 2.0, middle, text, width - 14.0, 0.8, DIM, Halign::Middle),
-            }
-        }
-        self.scroll_mark(x + 294.0, y + 21.0, first, total);
-
-        if pokemon > 0 {
-            self.panel(x + 202.0, y + 21.0, 90.0, 133.0, 6.0, PANEL, EDGE, 0.75);
-            let frame = self.number(b"mf_f", 0);
-            if let Some(asset) = self.assets.sprites.get_asset(self.number(b"mf_l", 0)) {
-                let (width, height) = (f64::from(asset.width), f64::from(asset.height));
-                let (origin_x, origin_y) = (f64::from(asset.origin_x), f64::from(asset.origin_y));
-                let mut size = (84.0 / width).min(104.0 / height).min(3.0);
-                if size > 1.0 {
-                    size = size.floor();
-                }
-                let at_x = (x + 247.0 - size * (width / 2.0 - origin_x)).round();
-                let at_y = (y + 78.0 - size * (height / 2.0 - origin_y)).round();
-                if let Some(atlas) = asset.get_atlas_ref(frame.rem_euclid(asset.frames.len().max(1) as i32)) {
-                    self.renderer.draw_sprite(atlas, at_x, at_y, size, size, 0.0, 0xffffff, 1.0);
-                }
-            }
-            let name = self.call_string(context, POKEMON_NAME, &[pokemon.into()])?;
-            self.line(x + 247.0, y + 144.5, name, 80.0, 0.9, TEXT, Halign::Middle);
-        }
-        Ok(())
     }
 }

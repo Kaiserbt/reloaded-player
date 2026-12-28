@@ -246,11 +246,11 @@ impl InstanceList {
     pub fn get_by_instid(&self, instance_index: ID) -> Option<usize> {
         // gm8 will check the entire instance list if the first one doesn't match
         // instances shouldn't have matching ids anyway so eh it's faster to short circuit
-        self.draw_order
-            .iter()
-            .copied()
-            .find(|&inst| self.get(inst).id.get() == instance_index)
-            .filter(|&inst| self.get(inst).state.get() == InstanceState::Active)
+        // instance_change leaves the deleted original, with the same id, ahead of the new one until the step ends
+        self.draw_order.iter().copied().find(|&inst| {
+            let instance = self.get(inst);
+            instance.id.get() == instance_index && instance.state.get() == InstanceState::Active
+        })
     }
 
     pub fn count(&self, object_index: ID) -> usize {
@@ -579,3 +579,23 @@ fn defrag_map(map: &HashMap<i32, Vec<usize>>, all_insts: &[usize]) -> HashMap<i3
 }
 
 // TODO: Maybe preallocating order/draw_order would increase perf - test this!
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reglas_instancia_cambiada_se_encuentra_por_su_id() {
+        let mut list = InstanceList::new();
+        let old = Instance::new_dummy(None);
+        old.id.set(100_001);
+        let new = old.clone();
+        new.object_index.set(1);
+        let old = list.insert(old);
+        list.mark_deleted(old);
+        let new = list.insert(new);
+        assert_eq!(list.get_by_instid(100_001), Some(new));
+        list.mark_deleted(new);
+        assert_eq!(list.get_by_instid(100_001), None);
+    }
+}

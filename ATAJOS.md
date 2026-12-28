@@ -78,9 +78,10 @@ Son las teclas que vienen de fábrica en el juego. Las flechas mueven al persona
 | F3 | Abre el menú del mod |
 | M | En combate: activa megaevolución, Z, Dinamax, Gigamax o Teracristalización (ver la [guía del mod](GUIA_MOD.md#dinamax-gigamax-megaevoluciones-y-teracristalización)) |
 | K | Fuera del combate: megaevoluciona o quita la megaevolución (o Dinamax/Gigamax) al Pokémon que te sigue |
-| Shift + Z | Restablece la cámara original (la vista predeterminada es alejada x2) |
+| Shift + Z | Alterna entre la cámara normal y la alejada x2 (la predeterminada) |
 | G | Cura tu equipo en cualquier lugar, en combate o fuera de batalla |
-| S | Dentro del cuaderno de guías: sigue una estela hacia el objetivo. Fuera del cuaderno: alterna entre colonia, raro, súper raro o desactivado |
+| Inicio | Fuera del combate: abre los equipos guardados |
+| S | Dentro del cuaderno de guías: sigue una estela hacia el objetivo. Fuera del cuaderno: alterna la colonia entre súper raros, raros y desactivada |
 | J | Te teletransporta a una célula Z si hay una disponible en el mapa donde estás. Si no hay ninguna, no hace nada |
 | U | Activa o desactiva el modo que debilita a los Pokémon enemigos en cuanto salen. Pulsa U otra vez para desactivarlo |
 

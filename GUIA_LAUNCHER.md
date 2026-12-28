@@ -40,6 +40,10 @@ Arriba de la lista hay un desplegable **Versión del juego**:
 
 El cambio se nota la próxima vez que abras el juego.
 
+### Reglas y modos de juego
+
+La pestaña **Reglas** ya no existe: los modos de juego se eligen dentro del juego, con **F3 > Modos y dificultad**. Si en la carpeta `data` del juego quedaba un archivo `reglas_nueva.txt`, al pulsar **Jugar** el launcher lo mueve a `ReloadedPlayer_datos\copias_contenido` para que no se aplique a partidas nuevas.
+
 ## Partidas
 
 Aquí ves y administras tus partidas del juego que tengas seleccionado en la Biblioteca.
@@ -65,11 +69,15 @@ Un estado rápido guarda el momento exacto en que estás, incluso en medio de un
 
 - **Ctrl+S** guarda el estado principal y **Ctrl+L** vuelve a él.
 - **Ctrl+1** a **Ctrl+5** guardan estados numerados y **Alt+1** a **Alt+5** los cargan.
-- Los estados siguen sirviendo al actualizar el mod: vuelves al mismo sitio, con las novedades del mod nuevo.
+- Los estados siguen sirviendo al actualizar el mod: vuelves al mismo sitio, con las novedades del mod nuevo. Los anteriores a la v10.59 se adaptan a la mochila ampliada; si no se puede hacer con seguridad, se avisa y no carga el estado.
 - Si el estado es de un combate hecho con otra versión del mod, el juego te pide pulsar las teclas otra vez para cargarlo.
 - Los estados que guardaste con un launcher anterior a la v1.19.4 salen en la lista con su versión. Para usar uno con **Ctrl+L**, pulsa **Usar con Ctrl+L**. El estado que había antes pasa a ser el anterior y no se pierde.
 
 ## Opciones
+
+### Ayudas visuales
+
+- **Marcas ! en los NPC (solo para partidas nuevas)**: azul si es parte de una misión y amarillo si te da un objeto. Las partidas ya empezadas conservan lo que tenían.
 
 ### Pantalla
 
@@ -99,7 +107,7 @@ Un recordatorio de las teclas del launcher. Están en [ATAJOS.md](ATAJOS.md).
 ### Actualizaciones
 
 - **Buscar actualizaciones**: busca una versión nueva del launcher o del mod. El launcher también lo busca solo al abrirse.
-- Nada se descarga sin que pulses **Actualizar**. Los archivos que se cambian se guardan antes en una copia, y tus partidas y opciones no se tocan.
+- Las actualizaciones no se descargan sin que pulses **Actualizar**, salvo el mod completo cuando falla el cambio por partes (ver abajo). La lista de códigos de regalo se descarga sola al abrir el launcher. Los archivos que se cambian se guardan antes en una copia, y tus partidas y opciones no se tocan.
 - Si no hay internet, el launcher funciona igual.
 
 ## Cómo se actualiza
@@ -110,6 +118,8 @@ Al abrir el launcher busca en la página de descargas si hay algo nuevo y te lo 
 - **Contenido nuevo** (mod, Pokémon, megapiedras, tienda): se descarga aparte y se instala en tu juego.
 
 El mod nuevo reemplaza al anterior. El mod anterior se guarda en `ReloadedPlayer_datos\copias_contenido`.
+
+Si tu juego tiene el mod v10.58 o v10.59, el launcher solo cambia las partes del mod que son distintas, al abrirse o al pulsar **Jugar**, con el juego cerrado. Comprueba el resultado antes de usarlo. Si algo falla, intenta descargar el mod completo y te avisa; si tampoco puede, tu mod queda como estaba.
 
 ## Carpetas del launcher
 

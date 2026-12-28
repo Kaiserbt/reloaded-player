@@ -7,9 +7,11 @@ mod datos;
 mod datos_ui;
 mod modpack;
 mod mods;
+mod parches;
 mod pokedex;
 mod pruebas;
 mod publicar;
+mod reglas;
 mod saves;
 mod sprites;
 
@@ -69,7 +71,7 @@ enum Export {
 }
 
 /// Versión de Reloaded Player, abajo a la derecha (súbela en cada entrega).
-const APP_VERSION: &str = "v1.19.5";
+const APP_VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
 /// Versión del mod que va dentro, como se le muestra al jugador.
 fn mod_version() -> String {
@@ -125,7 +127,11 @@ struct App {
     /// Final del registro del emulador cuando el juego se cerró con un error.
     crash_log: Option<String>,
     /// Instalación del mod en marcha: carpeta del juego y aviso de fin.
-    installing: Option<(PathBuf, Receiver<Result<usize, String>>)>,
+    installing: Option<(PathBuf, Receiver<Result<(usize, Option<String>), String>>)>,
+    /// Carpetas donde no se pudo actualizar el exe: se juega con el que tienen.
+    patch_failed: Vec<PathBuf>,
+    /// Abrir el juego de esta carpeta cuando termine de actualizarse.
+    play_after: Option<PathBuf>,
     /// Exportación en marcha: qué, avance y aviso de fin.
     exporting: Option<(Export, Arc<sprites::Progress>, Receiver<Result<sprites::Summary, String>>)>,
     /// Búsqueda, aviso e instalación de actualizaciones.
@@ -170,12 +176,15 @@ impl App {
             states: Vec::new(),
             crash_log: None,
             installing: None,
+            patch_failed: Vec::new(),
+            play_after: None,
             exporting: None,
             update: actualizar_ui::Updater::new(),
             upgrades: Vec::new(),
             tidy: false,
             next_look: None,
         };
+        reglas::fetch_codes();
         app.refresh_saves();
         app.queue_upgrades();
         app
@@ -271,7 +280,7 @@ impl App {
         let updated = self.update.mod_hash(&dir);
         std::thread::spawn(move || {
             let backup = actualizar::backup_of(&actualizar::backup_root(), 0, &target);
-            let _ = tx.send(modpack::install(&target, updated.as_deref(), &backup));
+            let _ = tx.send(parches::install(&target, updated.as_deref(), &backup));
         });
         self.installing = Some((dir, rx));
         self.info(format!("Instalando el mod {}…", mod_version()));
@@ -286,8 +295,9 @@ impl App {
         };
         let dir = dir.clone();
         self.installing = None;
+        let play = self.play_after.take().as_ref() == Some(&dir);
         match result {
-            Ok(n) => {
+            Ok((n, notice)) => {
                 self.note_own_content(&dir);
                 self.use_mod(&dir);
                 let exe = modpack::mod_exe(&dir);
@@ -297,6 +307,16 @@ impl App {
                 self.tidy = !self.author;
                 self.info(format!("Mod {} listo: {} archivos nuevos. Tus partidas y tus archivos siguen igual.", mod_version(), n));
                 self.offer_update();
+                if play && self.game().is_some_and(|g| g.dir() == dir) {
+                    self.play();
+                }
+                if let Some(notice) = notice {
+                    self.fail(notice);
+                }
+            },
+            Err(e) if parches::pendiente(&dir).is_some() && !actualizar::is_running(&modpack::mod_exe(&dir)) => {
+                self.patch_failed.push(dir);
+                self.fail(format!("{e} Pulsa Jugar para usar el que tienes."));
             },
             Err(e) => self.fail(format!("{} Puedes volver a intentarlo: sigue donde se quedó.", e)),
         }
@@ -363,6 +383,19 @@ impl App {
             return self.fail("Ya hay un juego abierto.")
         }
         let Some(game) = self.game().cloned() else { return };
+        // un exe del mod anterior se actualiza con su parche antes de jugar
+        if matches!(run, Run::Play) && game.exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case(modpack::MOD_FILE)) {
+            let dir = game.dir();
+            if self.installing.as_ref().is_some_and(|i| i.0 == dir) {
+                return self.fail("Se está actualizando el mod. Espera a que termine.")
+            }
+            if !self.patch_failed.contains(&dir) && parches::pendiente(&dir).is_some() {
+                if self.installing.is_none() {
+                    self.play_after = Some(dir.clone());
+                }
+                return self.start_install(dir)
+            }
+        }
         let emu = if self.config.uses_embedded_emulator() {
             match config::extract_emulator() {
                 Ok(p) => p,
@@ -384,6 +417,20 @@ impl App {
             match saves::create_backup(&game, "auto") {
                 Ok(_) => saves::prune_auto_backups(&game, self.config.options.max_auto_backups),
                 Err(e) => return self.fail(format!("No se pudo hacer la copia antes de jugar: {}", e)),
+            }
+        }
+        if matches!(run, Run::Play) {
+            // si no se puede apartar, se avisa y se juega igual: no debe impedir abrir el juego
+            if let Err(e) = reglas::set_aside_old_rules(&game.dir()) {
+                eprintln!("Aviso: no se pudo apartar reglas_nueva.txt: {e}");
+            }
+        }
+        reglas::write_for_game(&game.dir());
+        // el mod lo lee al empezar una partida nueva
+        let marks = if self.config.options.npc_marks { "marcas=1" } else { "marcas=0" };
+        if game.dir().join("data").is_dir() {
+            if let Err(e) = std::fs::write(game.dir().join("data").join("mod_ayudas.txt"), marks) {
+                return self.fail(format!("No se pudo guardar las ayudas visuales: {e}"))
             }
         }
         let options = self.config.options.look();
@@ -1042,6 +1089,12 @@ impl App {
             });
             ui.separator();
         }
+        ui.strong("Ayudas visuales");
+        changed |= ui
+            .checkbox(&mut self.config.options.npc_marks, "Marcas ! en los NPC (solo para partidas nuevas)")
+            .on_hover_text("Azul: parte de una misión. Amarillo: te da un objeto. Las partidas ya empezadas conservan lo que tenían.")
+            .changed();
+        ui.separator();
         // en Legacy no se usan: salen solo con la versión renovada
         if !self.config.options.classic {
             ui.strong("Pantalla");

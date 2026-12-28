@@ -278,6 +278,8 @@ pub struct Game {
     pub smooth: bool,
     /// Reloaded Player: some menus drawn with a new look (see game/menu.rs).
     pub modern_menus: bool,
+    // Reloaded Player: last window of the mod, kept on screen until the next one
+    pub panel_kept: Option<(menu::panel::Window, u8)>,
     /// Only while the touch controls are being drawn by the game's own script.
     pub touch_look: bool,
     /// Set while io_handle reads the window: a tap is kept down until the next read.
@@ -1473,6 +1475,7 @@ impl Game {
             fast_cooldown: 0,
             smooth: false,
             modern_menus: false,
+            panel_kept: None,
             touch_look: false,
             hold_taps: false,
             late_keys: Vec::new(),
@@ -1517,7 +1520,12 @@ impl Game {
         game.globals.vars.clear();
         game.globalvars.clear();
 
-        game.window.set_visible(true);
+        // en las pruebas con guion se puede dejar la ventana sin mostrar
+        #[cfg(feature = "fotos")]
+        let show = std::env::var_os("OCULTA").is_none();
+        #[cfg(not(feature = "fotos"))]
+        let show = true;
+        game.window.set_visible(show);
 
         Ok(game)
     }
