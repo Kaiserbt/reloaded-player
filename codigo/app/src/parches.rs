@@ -33,11 +33,12 @@ pub struct Parche {
 }
 
 /// Los que lleva el launcher (los genera herramientas_mod/generar_parche.py).
-const PARCHES: [&str; 4] = [
-    include_str!("../parches/parche_10.58_a_10.62.json"),
-    include_str!("../parches/parche_10.59_a_10.62.json"),
-    include_str!("../parches/parche_10.60_a_10.62.json"),
-    include_str!("../parches/parche_10.61_a_10.62.json"),
+const PARCHES: [&str; 5] = [
+    include_str!("../parches/parche_10.58_a_10.63.json"),
+    include_str!("../parches/parche_10.59_a_10.63.json"),
+    include_str!("../parches/parche_10.60_a_10.63.json"),
+    include_str!("../parches/parche_10.61_a_10.63.json"),
+    include_str!("../parches/parche_10.62_a_10.63.json"),
 ];
 
 fn parches() -> &'static [Parche] {
@@ -330,14 +331,14 @@ mod tests {
 
     #[test]
     fn aplica_los_parches_y_guarda_la_base() {
-        for version in ["10.58", "10.59", "10.60", "10.61"] {
+        for version in ["10.58", "10.59", "10.60", "10.61", "10.62"] {
             let base = exe_of(version);
             let d = game(&format!("aplica_{version}"), &base);
             let copy = d.join("copia");
             assert_eq!(update_exe(&modpack::mod_exe(&d), parche(version), &copy, &write_file, no_complete), Ok(None));
             let out = read(&d);
-            assert_eq!(sha256(&out), "3007eb840855dd0318653b436d85c40504eb57ded8c55fcc0cb8bdc2dcc7f12e", "{version}");
-            assert!(out == exe_of("10.62") && std::fs::read(copy.join(modpack::MOD_FILE)).unwrap() == base);
+            assert_eq!(sha256(&out), "8f125adf9ace9362e81aef10dbe5c016339237a3ebcab52621b14a197c4c2ca9", "{version}");
+            assert!(out == exe_of("10.63") && std::fs::read(copy.join(modpack::MOD_FILE)).unwrap() == base);
             assert_eq!(files(&d), 2, "sin temporales");
             std::fs::remove_dir_all(&d).unwrap();
         }
@@ -394,7 +395,7 @@ mod tests {
 
     #[test]
     fn si_falla_el_parche_se_pone_el_exe_completo() {
-        let (base, full) = (exe_of("10.59"), exe_of("10.62"));
+        let (base, full) = (exe_of("10.59"), exe_of("10.63"));
         let d = game("respaldo", &base);
         let exe = modpack::mod_exe(&d);
         // un exe completo que no es el esperado tampoco se pone

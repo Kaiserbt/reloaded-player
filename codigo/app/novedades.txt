@@ -1,4 +1,2 @@
-- Completar mochila muestra los iconos de la categoría, cuántos objetos tienes y cuántos te faltan, antes de aceptar.
-- Atravesar paredes: se activa con la tecla F o en Trucos y ayudas. No se puede guardar mientras está activo.
-- El launcher enseña las novedades la primera vez que lo abres después de actualizar. Puedes volver a leerlas en Opciones.
-- Si vienes de la 1.26.4, el launcher descarga solo lo que cambió en vez del archivo completo.
+- Completar mochila: la categoría y la cantidad se eligen en la misma ventana, también para DT, MT y Poké Balls.
+- La cantidad empieza en 1. Antes empezaba en 200 en casi todas las categorías.

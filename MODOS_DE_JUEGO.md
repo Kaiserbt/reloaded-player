@@ -1,6 +1,6 @@
 # Modos de juego
 
-Guía de los modos de juego para el mod v10.62 y el launcher 1.26.5. Las reglas de cada modo se escribieron con el código del mod v10.53 y no se han vuelto a comprobar. Lo marcado con *(sin confirmar)* no está comprobado en el código.
+Guía de los modos de juego para el mod v10.63 y el launcher 1.26.6. Las reglas de cada modo se escribieron con el código del mod v10.53 y no se han vuelto a comprobar. Lo marcado con *(sin confirmar)* no está comprobado en el código.
 
 ## Cómo se activan
 
