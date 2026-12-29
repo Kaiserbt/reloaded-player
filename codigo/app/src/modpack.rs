@@ -13,14 +13,17 @@ use std::time::SystemTime;
 pub const MOD_NAME: &str = "Pokemon Reloaded Mod";
 pub const MOD_FILE: &str = "Pokemon Reloaded Mod.exe";
 /// Versión del mod que va dentro de la app.
-pub const MOD_VERSION: (u32, u32) = (10, 60);
-/// Número del contenido que va dentro de la app. Al instalarlo se da por puesto entero, pero de los archivos que ya
-/// estaban solo se reemplaza el exe: si un contenido futuro cambia otros, `install` tiene que reemplazarlos también.
+pub const MOD_VERSION: (u32, u32) = (10, 61);
+/// Número del contenido que va dentro de la app. Solo sube cuando cambia algo de `data`: un exe del mod nuevo llega con
+/// el launcher y se reconoce por su huella. Al instalarlo se da por puesto entero, pero de los archivos que ya estaban
+/// solo se reemplaza el exe: si un contenido futuro cambia otros, `install` tiene que reemplazarlos también.
 pub const CONTENT_VERSION: u32 = 19;
+/// Aviso cuando no se puede cambiar el mod porque se está jugando.
+pub const GAME_OPEN: &str = "El juego está abierto. Ciérralo para actualizar el mod: se reintentará al volver a abrir el launcher. No se cambió nada.";
 
 /// Los exe del mod publicados antes que el de la app: versión, tamaño y huella. Son los únicos que se reemplazan
 /// o se retiran sin preguntar. Al cambiar de mod, añadir aquí el que deja de ser el actual.
-const PUBLISHED: [((u32, u32), u64, &str); 23] = [
+const PUBLISHED: [((u32, u32), u64, &str); 24] = [
     ((10, 22), 22815246, "ca0b45e2730a7315e3d56fa1390d9931e2aa3a0b11024a1783476fcd7a940762"),
     ((10, 24), 22818138, "5b484860b890f86f41721fb7c292a7df9288ce0c306d507e0673039b8adb28dc"),
     ((10, 25), 22819536, "3eb36fa6eabd7a928c9a278aace9ea34fa1f93465a89b03474b29528690eceea"),
@@ -44,6 +47,7 @@ const PUBLISHED: [((u32, u32), u64, &str); 23] = [
     ((10, 57), 22863477, "348620b8279f5e2e9af0ade085b0638f86d740b85da8e19d2937ccf4d62d0275"),
     ((10, 58), 22867354, "fd48ca4ea0f79780d21da7a033c26acec419c079a5c10a5853fef5f3ea9b4794"),
     ((10, 59), 22868158, "c15fc9ecaf43d55b44ca4af949526ff3ed6bece05da628f50045090b5a4c25b7"),
+    ((10, 60), 22868441, "c2f21c5a380f14771b41ec08f4ed7004de0b16a8db48143128418484f5b7d727"),
 ];
 
 /// Lo arma build.rs: cantidad, (largo del nombre, nombre, tamaño)... y después los datos seguidos.
@@ -92,6 +96,11 @@ fn entries() -> Vec<(&'static str, &'static [u8])> {
             (name, &PACK[pos - len..pos])
         })
         .collect()
+}
+
+/// El exe del mod completo que lleva la app.
+pub fn embedded_exe() -> &'static [u8] {
+    entries().into_iter().find(|e| e.0 == MOD_FILE).expect("el paquete no lleva el exe del mod").1
 }
 
 /// Formato LMPK: magia, cantidad, {id, posición, tamaño}... y los PNG seguidos.
@@ -316,7 +325,7 @@ fn put(dir: &Path, name: &str, data: impl FnOnce() -> Vec<u8>) -> Result<bool, S
 fn replace_exe(dir: &Path, data: &[u8], backup: &Path) -> Result<(), String> {
     let path = mod_exe(dir);
     if crate::actualizar::is_running(&path) {
-        return Err("El juego está abierto. Ciérralo para poner el mod nuevo.".into())
+        return Err(GAME_OPEN.into())
     }
     let mut tmp = path.clone().into_os_string();
     tmp.push(".tmp");
@@ -331,6 +340,17 @@ fn replace_exe(dir: &Path, data: &[u8], backup: &Path) -> Result<(), String> {
         let _ = std::fs::remove_file(&tmp);
         format!("No se pudo poner el mod nuevo en {}: {e}", path.display())
     })
+}
+
+/// Pone el mod completo sobre un "Pokemon Reloaded Mod.exe" que no se reconoce, con copia previa en `backup`.
+/// Solo cuando el jugador lo confirma.
+pub fn install_over_foreign(dir: &Path, updated: Option<&str>, backup: &Path) -> Result<usize, String> {
+    let mut made = 0;
+    if installed(dir, updated) == Installed::Foreign {
+        replace_exe(dir, embedded_exe(), backup)?;
+        made = 1;
+    }
+    install(dir, updated, backup).map(|n| n + made)
 }
 
 /// Instala lo que falte y pone el exe del mod si hay uno anterior. Devuelve cuántos archivos escribió.
@@ -398,7 +418,7 @@ mod tests {
         let mut names: Vec<String> = entries().iter().map(|e| e.0.to_string()).collect();
         names.extend(LIVEMAP.iter().map(|e| e.0.to_string()));
         for n in names {
-            let from = if n == MOD_FILE { "../../mod/Proyecto Reloaded 1.9.3.2 (mod v10.60 Pokemon).exe" } else { &n };
+            let from = if n == MOD_FILE { "../../mod/Proyecto Reloaded 1.9.3.2 (mod v10.61 Pokemon).exe" } else { &n };
             assert!(std::fs::read(d.join(&n)).unwrap() == std::fs::read(src.join(from)).unwrap(), "{n}");
         }
         assert_eq!(install(&d, None, &d.join("copia")).unwrap(), 0);
@@ -463,6 +483,21 @@ mod tests {
         assert_eq!(installed(&d, None), Installed::Foreign);
         assert!(install(&d, None, &copy).unwrap_err().contains("no es el del mod"));
         assert_eq!(std::fs::read(d.join(MOD_FILE)).unwrap(), b"otro");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn uno_no_reconocido_solo_se_reemplaza_a_peticion_y_con_copia() {
+        let d = temp("forzar");
+        let copy = d.join("copia");
+        std::fs::write(d.join(MOD_FILE), b"alterado").unwrap();
+        std::fs::create_dir_all(d.join("data/partidas")).unwrap();
+        std::fs::write(d.join("data/partidas/reloaded1.savc"), b"mio").unwrap();
+        assert!(install(&d, None, &copy).is_err() && !copy.exists());
+        assert!(install_over_foreign(&d, None, &copy).unwrap() > 1);
+        assert_eq!(installed(&d, None), Installed::Current);
+        assert_eq!(std::fs::read(copy.join(MOD_FILE)).unwrap(), b"alterado");
+        assert_eq!(std::fs::read(d.join("data/partidas/reloaded1.savc")).unwrap(), b"mio");
         std::fs::remove_dir_all(&d).unwrap();
     }
 

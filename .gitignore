@@ -1,0 +1,24 @@
+# Compilación
+target/
+__pycache__/
+*.pyc
+*.log
+# Binarios y paquetes
+*.exe
+*.gmk
+*.zip
+*.dll
+*.pdb
+# Mod base, salidas y juego de prueba (solo en este PC)
+/mod/
+/final/
+/pruebas/
+# Contenido y datos sacados del juego: nunca se publican
+/codigo/Pokemon Reloaded 1.9.3.2/
+/codigo/app/res/icon.res
+/codigo/app/res/reloaded.ico
+/codigo/app/res/pokedex.txt
+/codigo/app/res/mods/
+# Partidas y datos del usuario
+partidas/
+ReloadedPlayer_datos/

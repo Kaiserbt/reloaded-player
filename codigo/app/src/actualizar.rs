@@ -3,9 +3,12 @@
 //! `actualizacion.json` dice qué hay: el launcher de cada Windows y el contenido del juego
 //! (mod, Fakemon, objetos y tienda). Nada se usa sin comprobar antes su tamaño y su SHA-256, solo se
 //! aceptan versiones más altas y nunca se escribe en `data\partidas`.
+//!
+//! Si lo publicado trae parches para lo que tiene el jugador, se descargan solo esos (ver diferencias.rs y
+//! PARCHES.md). Si alguno falta o no encaja, se descarga completo, como siempre.
 
 use crate::config::data_dir;
-use crate::modpack;
+use crate::{diferencias, modpack};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::io::{Read, Write};
@@ -20,6 +23,11 @@ pub const INFO_FILE: &str = "actualizacion.json";
 pub const CONTENT_FILE: &str = "contenido.zip";
 /// Lista de archivos que va dentro de contenido.zip.
 pub const MANIFEST: &str = "manifiesto.json";
+/// Solo lo que cambió del contenido desde las últimas versiones, y la lista de sus parches.
+pub const CONTENT_PATCHES_FILE: &str = "parches_contenido.zip";
+pub const PATCH_LIST: &str = "parches.json";
+/// Formato de los parches que entiende este launcher. Con otro, se descarga completo.
+pub const PATCH_FORMAT: u32 = 1;
 /// Formato de contenido.zip que entiende este launcher. El 2 lleva el exe del mod con nombre fijo (MOD_FILE):
 /// los launchers hasta la v1.19.2 no lo admiten, así que solo se actualizan ellos y el nuevo pone el mod al abrirse.
 pub const CONTENT_FORMAT: u32 = 2;
@@ -63,12 +71,61 @@ pub struct ContentInfo {
     pub file: FileInfo,
 }
 
+/// Parche del launcher desde una versión anterior.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct LauncherPatch {
+    /// Versión y huella del launcher sobre el que se aplica.
+    pub from: String,
+    pub base: String,
+    pub file: FileInfo,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub struct ContentPatches {
+    /// Sirve a quien tenga este contenido o uno posterior.
+    pub since: u32,
+    pub file: FileInfo,
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub struct Patches {
+    pub format: u32,
+    /// Por Windows, como los launchers.
+    #[serde(default)]
+    pub launcher: BTreeMap<String, Vec<LauncherPatch>>,
+    #[serde(default)]
+    pub content: Option<ContentPatches>,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Release {
     pub launcher: LauncherInfo,
     pub content: ContentInfo,
     #[serde(default)]
     pub notes: String,
+    /// Los launchers hasta la v1.26.3 no lo miran.
+    #[serde(default, deserialize_with = "known_patches")]
+    pub patches: Patches,
+}
+
+/// Unos parches que no se entienden no estropean la actualización: es como si no hubiera.
+fn known_patches<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Patches, D::Error> {
+    let value = serde_json::Value::deserialize(d)?;
+    Ok(serde_json::from_value::<Patches>(value).ok().filter(|p| p.format == PATCH_FORMAT).unwrap_or_default())
+}
+
+/// Un archivo del contenido que va como parche dentro de CONTENT_PATCHES_FILE.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct PatchEntry {
+    /// Ruta en el juego, y huella del archivo que tiene que haber ahí.
+    pub path: String,
+    pub base: String,
+    /// Nombre dentro del zip.
+    pub file: FileInfo,
+}
+
+pub fn launcher_patch_name(platform: &str, from: &str) -> String {
+    format!("parche_launcher_{platform}_de_{from}.bin")
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -102,8 +159,13 @@ pub fn parse_version(text: &str) -> Option<Vec<u32>> {
     Some(v)
 }
 
-fn good_file(f: &FileInfo, name: &str) -> bool {
+pub(crate) fn good_file(f: &FileInfo, name: &str) -> bool {
     f.name == name && f.size > 0 && f.size <= MAX_SIZE && f.sha256.len() == 64 && f.sha256.bytes().all(|c| c.is_ascii_hexdigit())
+}
+
+/// Nombre de archivo simple, sin carpetas: se usa tal cual al guardar la descarga.
+fn safe_name(name: &str) -> bool {
+    name.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
 }
 
 /// Lo que se le ofrece al jugador.
@@ -113,6 +175,9 @@ pub struct Offer {
     pub launcher: Option<(String, FileInfo)>,
     /// Contenido nuevo y las carpetas de juego a las que les falta.
     pub content: Option<(ContentInfo, Vec<PathBuf>)>,
+    /// Parches que se prueban antes de descargar cada cosa completa.
+    pub launcher_patch: Option<LauncherPatch>,
+    pub content_patches: Option<FileInfo>,
     pub notes: String,
 }
 
@@ -133,11 +198,25 @@ impl Offer {
         if launcher.is_none() && content.is_none() {
             return None
         }
-        Some(Self { launcher, content, notes: release.notes.chars().take(2000).collect() })
+        let own = parse_version(own_version);
+        let launcher_patch = launcher.as_ref().and_then(|(_, full)| {
+            let list = release.patches.launcher.get(PLATFORM)?;
+            let fits = |p: &&LauncherPatch| own.is_some() && parse_version(&p.from) == own && good_file(&p.file, &launcher_patch_name(PLATFORM, &p.from)) && safe_name(&p.file.name);
+            list.iter().find(fits).filter(|p| p.file.size < full.size).cloned()
+        });
+        let content_patches = content.as_ref().and_then(|(c, dirs)| {
+            let p = release.patches.content.as_ref()?;
+            let known = dirs.iter().all(|d| records.version(d) >= p.since);
+            (known && good_file(&p.file, CONTENT_PATCHES_FILE) && p.file.size < c.file.size).then(|| p.file.clone())
+        });
+        Some(Self { launcher, content, launcher_patch, content_patches, notes: release.notes.chars().take(2000).collect() })
     }
 
+    /// Lo que se va a descargar si los parches sirven.
     pub fn size(&self) -> u64 {
-        self.launcher.as_ref().map_or(0, |l| l.1.size) + self.content.as_ref().map_or(0, |c| c.0.file.size)
+        let launcher = self.launcher.as_ref().map_or(0, |l| self.launcher_patch.as_ref().map_or(l.1.size, |p| p.file.size));
+        let content = self.content.as_ref().map_or(0, |c| self.content_patches.as_ref().map_or(c.0.file.size, |p| p.size));
+        launcher + content
     }
 }
 
@@ -203,6 +282,21 @@ pub struct Progress {
     /// Terminó la descarga: se está comprobando o instalando.
     pub checking: AtomicBool,
     pub cancel: AtomicBool,
+    /// Algún parche no sirvió y se está descargando completo.
+    pub full: AtomicBool,
+}
+
+impl Progress {
+    /// El parche no sirvió: ahora hay que descargar además `size`. Si el jugador canceló, se termina.
+    fn go_full(&self, why: &str, size: u64) -> Result<(), String> {
+        if self.cancel.load(Relaxed) {
+            return Err("Cancelado.".into())
+        }
+        eprintln!("actualización por parches: {why}; se descarga completo");
+        self.total.store(self.done.load(Relaxed) + size, Relaxed);
+        self.full.store(true, Relaxed);
+        Ok(())
+    }
 }
 
 struct Hasher(ring::digest::Context);
@@ -277,28 +371,6 @@ fn download(info: &FileInfo, dir: &Path, progress: &Progress) -> Result<PathBuf,
     result.map(|()| path)
 }
 
-/// El exe del mod completo, sacado del contenido publicado. Solo vale si es exactamente el pedido.
-pub fn download_mod_exe(size: u64, hash: &str) -> Result<Vec<u8>, String> {
-    let c = check()?.content;
-    if c.format != CONTENT_FORMAT || !good_file(&c.file, CONTENT_FILE) {
-        return Err("lo publicado no sirve para este launcher".into())
-    }
-    let work = downloads_dir().join(format!("exe-{}-{}", std::process::id(), chrono::Local::now().format("%H%M%S%3f")));
-    std::fs::create_dir_all(&work).map_err(|e| format!("No se pudo crear {}: {e}", work.display()))?;
-    let get = || {
-        let zip = download(&c.file, &work, &Progress::default())?;
-        let files = work.join("contenido");
-        let manifest = unpack(&zip, &files, c.version)?;
-        if !manifest.files.iter().any(|f| f.path == manifest.mod_exe && f.size == size && f.sha256.eq_ignore_ascii_case(hash)) {
-            return Err(format!("lo publicado trae otro exe del mod ({})", manifest.mod_version))
-        }
-        std::fs::read(files.join(&manifest.mod_exe)).map_err(|e| e.to_string())
-    };
-    let result = get();
-    let _ = std::fs::remove_dir_all(&work);
-    result
-}
-
 // ---------- preparar: descargar y comprobar todo sin tocar nada ----------
 
 fn downloads_dir() -> PathBuf {
@@ -315,7 +387,7 @@ pub struct Ready {
 
 pub struct Content {
     pub manifest: Manifest,
-    /// Archivos ya sacados del zip.
+    /// Archivos ya sacados del zip o creados con un parche.
     files: PathBuf,
     pub plans: Vec<Plan>,
 }
@@ -353,18 +425,93 @@ pub fn prepare(offer: &Offer, records: &Records, progress: &Progress) -> Result<
     // desde aquí, si algo falla, `ready` borra lo descargado
     let mut ready = Ready { work: work.clone(), launcher: None, content: None };
     progress.total.store(offer.size(), Relaxed);
+    let launcher_size = offer.size() - offer.content.as_ref().map_or(0, |c| offer.content_patches.as_ref().map_or(c.0.file.size, |p| p.size));
     if let Some((info, dirs)) = &offer.content {
-        let zip = download(&info.file, &work, progress)?;
-        let files = work.join("contenido");
-        let manifest = unpack(&zip, &files, info.version)?;
-        let plans = dirs.iter().map(|d| plan(d, &manifest, records)).collect::<Result<_, _>>()?;
-        ready.content = Some(Content { manifest, files, plans });
+        if let Some(patches) = &offer.content_patches {
+            match patched_content(patches, info.version, dirs, records, &work, progress) {
+                Ok(content) => ready.content = Some(content),
+                Err(why) => progress.go_full(&why, info.file.size + launcher_size)?,
+            }
+        }
+        if ready.content.is_none() {
+            let zip = download(&info.file, &work, progress)?;
+            let files = work.join("contenido");
+            let manifest = unpack(&zip, &files, info.version)?;
+            let plans = dirs.iter().map(|d| plan(d, &manifest, records)).collect::<Result<_, _>>()?;
+            ready.content = Some(Content { manifest, files, plans });
+        }
     }
     if let Some((version, info)) = &offer.launcher {
-        ready.launcher = Some((version.clone(), download(info, &work, progress)?, info.clone()));
+        let mut path = None;
+        if let Some(patch) = &offer.launcher_patch {
+            match patched_launcher(patch, info, &exe, &work, progress) {
+                Ok(new) => path = Some(new),
+                Err(why) => progress.go_full(&why, info.size)?,
+            }
+        }
+        let path = path.map_or_else(|| download(info, &work, progress), Ok)?;
+        ready.launcher = Some((version.clone(), path, info.clone()));
     }
     progress.checking.store(true, Relaxed);
     Ok(ready)
+}
+
+/// Crea en `work` el launcher nuevo a partir del que está abierto y un parche. No toca el que hay.
+fn patched_launcher(patch: &LauncherPatch, info: &FileInfo, exe: &Path, work: &Path, progress: &Progress) -> Result<PathBuf, String> {
+    let base = std::fs::read(exe).map_err(|e| format!("no se pudo leer el launcher: {e}"))?;
+    // antes de descargar nada: puede ser una compilación distinta de la publicada
+    if !sha256(&base).eq_ignore_ascii_case(&patch.base) {
+        return Err(format!("este launcher no es el {} publicado", patch.from))
+    }
+    let patch = std::fs::read(download(&patch.file, work, progress)?).map_err(|e| e.to_string())?;
+    let path = work.join(&info.name);
+    write_patched(&base, &patch, info.size, &info.sha256, &path)?;
+    Ok(path)
+}
+
+/// Aplica el parche y guarda el resultado, solo si es exactamente el archivo anunciado.
+fn write_patched(base: &[u8], patch: &[u8], size: u64, hash: &str, path: &Path) -> Result<(), String> {
+    let new = diferencias::aplicar(base, patch)?;
+    if new.len() as u64 != size || !sha256(&new).eq_ignore_ascii_case(hash) {
+        return Err("el parche da un archivo distinto del publicado".into())
+    }
+    std::fs::create_dir_all(path.parent().unwrap()).and_then(|()| std::fs::write(path, new)).map_err(|e| format!("no se pudo guardar {}: {e}", path.display()))
+}
+
+/// El contenido nuevo hecho con lo que cambió y lo que ya hay en cada carpeta de juego. No escribe en ellas.
+fn patched_content(info: &FileInfo, version: u32, dirs: &[PathBuf], records: &Records, work: &Path, progress: &Progress) -> Result<Content, String> {
+    let zip = download(info, work, progress)?;
+    content_from_patches(&zip, version, dirs, records, &work.join("parches"))
+}
+
+pub(crate) fn content_from_patches(zip: &Path, version: u32, dirs: &[PathBuf], records: &Records, root: &Path) -> Result<Content, String> {
+    let (files, patches) = (root.join("contenido"), root.join("lista"));
+    let (manifest, list) = unpack_patches(zip, &files, &patches, version)?;
+    let mut plans = Vec::new();
+    for dir in dirs {
+        let mut plan = plan(dir, &manifest, records)?;
+        let mut kept = Vec::new();
+        for c in plan.changes {
+            let ready = files.join(&c.file.path);
+            if !ready.is_file() {
+                let base = if c.replaces { std::fs::read(dir.join(&c.file.path)).map_err(|e| e.to_string())? } else { Vec::new() };
+                let hash = sha256(&base);
+                match list.iter().find(|p| c.replaces && p.path == c.file.path && p.base.eq_ignore_ascii_case(&hash)) {
+                    Some(p) => {
+                        let patch = std::fs::read(patches.join(&p.file.name)).map_err(|e| e.to_string())?;
+                        write_patched(&base, &patch, c.file.size, &c.file.sha256, &ready)?;
+                    },
+                    // lo cambió el jugador y no hay nada nuevo de ese archivo: se queda el suyo
+                    None if c.own && c.file.path != manifest.mod_exe && !list.iter().any(|p| p.path == c.file.path) => continue,
+                    None => return Err(format!("no hay parche para {}", c.file.path)),
+                }
+            }
+            kept.push(c);
+        }
+        plan.changes = kept;
+        plans.push(plan);
+    }
+    Ok(Content { manifest, files, plans })
 }
 
 /// ¿Es una ruta que el contenido puede escribir? Solo dentro de `data` y `livemap_mapas`, o el exe del mod;
@@ -394,19 +541,18 @@ pub fn safe_path(path: &str) -> bool {
     }
 }
 
-/// Saca el zip a `dest` comprobando rutas, tamaños y huellas. El zip debe traer justo lo que dice su lista.
-fn unpack(zip: &Path, dest: &Path, version: u32) -> Result<Manifest, String> {
-    let bad = |what: &str| format!("El contenido descargado no es válido ({what}). No se cambió nada.");
+type Archive = zip::ZipArchive<std::io::BufReader<std::fs::File>>;
+
+fn bad_content(what: &str) -> String {
+    format!("El contenido descargado no es válido ({what}). No se cambió nada.")
+}
+
+/// Abre el zip y lee su lista de archivos, comprobando las rutas.
+fn open_content(zip: &Path, version: u32) -> Result<(Archive, Manifest), String> {
+    let bad = bad_content;
     let file = std::fs::File::open(zip).map_err(|e| bad(&e.to_string()))?;
     let mut archive = zip::ZipArchive::new(std::io::BufReader::new(file)).map_err(|_| bad("no se puede abrir"))?;
-    let mut json = Vec::new();
-    archive
-        .by_name(MANIFEST)
-        .map_err(|_| bad("falta la lista de archivos"))?
-        .take(16 << 20)
-        .read_to_end(&mut json)
-        .map_err(|_| bad("lista de archivos dañada"))?;
-    let manifest: Manifest = serde_json::from_slice(&json).map_err(|_| bad("lista de archivos dañada"))?;
+    let manifest: Manifest = read_json(&mut archive, MANIFEST)?;
     if manifest.format != CONTENT_FORMAT || manifest.version != version {
         return Err(bad("versión distinta de la anunciada"))
     }
@@ -424,24 +570,72 @@ fn unpack(zip: &Path, dest: &Path, version: u32) -> Result<Manifest, String> {
     if total > MAX_SIZE || !manifest.files.iter().any(|f| f.path == manifest.mod_exe) || manifest.mod_exe != modpack::MOD_FILE {
         return Err(bad("lista de archivos incoherente"))
     }
-    let known: HashSet<&str> = manifest.files.iter().map(|f| f.path.as_str()).chain([MANIFEST]).collect();
+    Ok((archive, manifest))
+}
+
+fn read_json<T: serde::de::DeserializeOwned>(archive: &mut Archive, name: &str) -> Result<T, String> {
+    let mut json = Vec::new();
+    let entry = archive.by_name(name).map_err(|_| bad_content("falta la lista de archivos"))?;
+    entry.take(16 << 20).read_to_end(&mut json).map_err(|_| bad_content("lista de archivos dañada"))?;
+    serde_json::from_slice(&json).map_err(|_| bad_content("lista de archivos dañada"))
+}
+
+/// Nombres de lo que trae el zip. Todos tienen que estar en `known`.
+fn entry_names(archive: &Archive, known: &HashSet<&str>) -> Result<HashSet<String>, String> {
+    let mut names = HashSet::new();
     for name in archive.file_names() {
-        let name = name.map_err(|_| bad("nombre ilegible"))?;
+        let name = name.map_err(|_| bad_content("nombre ilegible"))?;
         if !known.contains(name.as_ref()) {
-            return Err(bad(&format!("archivo que no está en la lista: {name}")))
+            return Err(bad_content(&format!("archivo que no está en la lista: {name}")))
         }
+        names.insert(name.to_string());
     }
+    Ok(names)
+}
+
+/// Saca un archivo del zip comprobando su tamaño y su huella.
+fn extract(archive: &mut Archive, name: &str, size: u64, sha: &str, path: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(path.parent().unwrap()).map_err(|e| format!("No se pudo preparar el contenido: {e}"))?;
+    let mut out = std::fs::File::create(path).map_err(|e| format!("No se pudo preparar el contenido: {e}"))?;
+    let mut entry = archive.by_name(name).map_err(|_| bad_content(&format!("falta {name}")))?;
+    let (n, hash) = copy_hashed(&mut entry, &mut out, size, None).map_err(|e| bad_content(&format!("{name}: {e}")))?;
+    if n != size || !hash.eq_ignore_ascii_case(sha) {
+        return Err(bad_content(&format!("{name} está dañado")))
+    }
+    Ok(())
+}
+
+/// Saca el zip a `dest` comprobando rutas, tamaños y huellas. El zip debe traer justo lo que dice su lista.
+pub(crate) fn unpack(zip: &Path, dest: &Path, version: u32) -> Result<Manifest, String> {
+    let (mut archive, manifest) = open_content(zip, version)?;
+    entry_names(&archive, &manifest.files.iter().map(|f| f.path.as_str()).chain([MANIFEST]).collect())?;
     for f in &manifest.files {
-        let path = dest.join(&f.path);
-        std::fs::create_dir_all(path.parent().unwrap()).map_err(|e| format!("No se pudo preparar el contenido: {e}"))?;
-        let mut out = std::fs::File::create(&path).map_err(|e| format!("No se pudo preparar el contenido: {e}"))?;
-        let mut entry = archive.by_name(&f.path).map_err(|_| bad(&format!("falta {}", f.path)))?;
-        let (size, hash) = copy_hashed(&mut entry, &mut out, f.size, None).map_err(|e| bad(&format!("{}: {e}", f.path)))?;
-        if size != f.size || !hash.eq_ignore_ascii_case(&f.sha256) {
-            return Err(bad(&format!("{} está dañado", f.path)))
-        }
+        extract(&mut archive, &f.path, f.size, &f.sha256, &dest.join(&f.path))?;
     }
     Ok(manifest)
+}
+
+/// Como `unpack`, para el zip de parches: la lista es la del contenido entero, pero solo trae lo que cambió.
+/// Los archivos completos van a `files` y los parches a `patches`.
+fn unpack_patches(zip: &Path, files: &Path, patches: &Path, version: u32) -> Result<(Manifest, Vec<PatchEntry>), String> {
+    let (mut archive, manifest) = open_content(zip, version)?;
+    let list: Vec<PatchEntry> = read_json(&mut archive, PATCH_LIST)?;
+    let mut known: HashSet<&str> = manifest.files.iter().map(|f| f.path.as_str()).chain([MANIFEST, PATCH_LIST]).collect();
+    let mut total = 0u64;
+    for p in &list {
+        total = total.saturating_add(p.file.size);
+        if !good_file(&p.file, &p.file.name) || !safe_name(&p.file.name) || !p.file.name.ends_with(".parche") || !known.insert(&p.file.name) || total > MAX_SIZE {
+            return Err(bad_content("lista de parches incoherente"))
+        }
+    }
+    let names = entry_names(&archive, &known)?;
+    for f in manifest.files.iter().filter(|f| names.contains(&f.path)) {
+        extract(&mut archive, &f.path, f.size, &f.sha256, &files.join(&f.path))?;
+    }
+    for p in &list {
+        extract(&mut archive, &p.file.name, p.file.size, &p.file.sha256, &patches.join(&p.file.name))?;
+    }
+    Ok((manifest, list))
 }
 
 // ---------- contenido instalado ----------
@@ -837,6 +1031,7 @@ mod tests {
             launcher: LauncherInfo { version: launcher.into(), files: PLATFORMS.iter().map(|p| (p.0.to_string(), file(p.1))).collect() },
             content: ContentInfo { format: CONTENT_FORMAT, version: content, file: file(CONTENT_FILE) },
             notes: String::new(),
+            patches: Patches::default(),
         };
         let game = [PathBuf::from("D:\\Juego")];
         let mut records = Records::default();
@@ -851,6 +1046,45 @@ mod tests {
         let mut bad = release("1.20", 1);
         bad.launcher.files.get_mut(PLATFORM).unwrap().name = "..\\otro.exe".into();
         assert!(Offer::new(&bad, "v1.19", &game, &records).is_none());
+    }
+
+    #[test]
+    fn ofrece_los_parches_solo_a_quien_le_sirven() {
+        let file = |name: &str, size| FileInfo { name: name.into(), size, sha256: "a".repeat(64) };
+        let patch = |from: &str| LauncherPatch { from: from.into(), base: "b".repeat(64), file: file(&launcher_patch_name(PLATFORM, from), 3) };
+        let release = Release {
+            launcher: LauncherInfo { version: "1.22".into(), files: [(PLATFORM.to_string(), file(PLATFORMS.iter().find(|p| p.0 == PLATFORM).unwrap().1, 100))].into() },
+            content: ContentInfo { format: CONTENT_FORMAT, version: 9, file: file(CONTENT_FILE, 100) },
+            notes: String::new(),
+            patches: Patches {
+                format: PATCH_FORMAT,
+                launcher: [(PLATFORM.to_string(), vec![patch("1.20"), patch("1.21")])].into(),
+                content: Some(ContentPatches { since: 7, file: file(CONTENT_PATCHES_FILE, 5) }),
+            },
+        };
+        let game = [PathBuf::from("D:\\Juego")];
+        let mut records = Records::default();
+        let size = |r: &Release, own: &str, records: &Records| Offer::new(r, own, &game, records).unwrap().size();
+        records.set(&game[0], 7, []);
+        assert_eq!(size(&release, "v1.21", &records), 8);
+        assert_eq!(size(&release, "v1.19", &records), 105, "launcher muy antiguo");
+        let mut behind = Records::default();
+        behind.set(&game[0], 6, []);
+        assert_eq!(size(&release, "v1.21", &behind), 103, "contenido muy antiguo");
+        let mut bad = release.clone();
+        bad.patches.launcher.get_mut(PLATFORM).unwrap()[1].file.name = "../x.bin".into();
+        assert_eq!(size(&bad, "v1.21", &records), 105, "nombre raro");
+
+        // lo que no se entiende no estropea la actualización completa
+        let mut json = serde_json::to_value(&release).unwrap();
+        let read = |j: &serde_json::Value| serde_json::from_value::<Release>(j.clone()).unwrap();
+        assert_eq!(size(&read(&json), "v1.21", &records), 8);
+        json["patches"]["format"] = 99.into();
+        assert_eq!(size(&read(&json), "v1.21", &records), 200);
+        json["patches"] = serde_json::json!({"format": 1, "launcher": "otra cosa"});
+        assert_eq!(size(&read(&json), "v1.21", &records), 200);
+        json.as_object_mut().unwrap().remove("patches");
+        assert_eq!(size(&read(&json), "v1.21", &records), 200);
     }
 
     #[test]

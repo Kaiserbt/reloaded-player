@@ -1,5 +1,6 @@
 //! Parches del exe del mod (formato y reglas en ../../PARCHES.md). Un parche solo cambia scripts de un exe
-//! publicado antes: nunca toca `data`, partidas ni configuración. Si falla, se descarga el exe completo.
+//! publicado antes: nunca toca `data`, partidas ni configuración. Si falla, se pone el exe completo que
+//! lleva el launcher.
 
 use crate::actualizar::{self, sha256};
 use crate::modpack::{self, Installed};
@@ -32,7 +33,11 @@ pub struct Parche {
 }
 
 /// Los que lleva el launcher (los genera herramientas_mod/generar_parche.py).
-const PARCHES: [&str; 2] = [include_str!("../parches/parche_10.58_a_10.60.json"), include_str!("../parches/parche_10.59_a_10.60.json")];
+const PARCHES: [&str; 3] = [
+    include_str!("../parches/parche_10.58_a_10.61.json"),
+    include_str!("../parches/parche_10.59_a_10.61.json"),
+    include_str!("../parches/parche_10.60_a_10.61.json"),
+];
 
 fn parches() -> &'static [Parche] {
     static LIST: OnceLock<Vec<Parche>> = OnceLock::new();
@@ -105,23 +110,29 @@ struct Exe<'a> {
     tail: &'a [u8],
 }
 
+/// Datos cifrados de un exe de GameMaker 8: posición de la tabla de cifrado, de los datos y su largo.
+pub(crate) fn region_cifrada(b: &[u8]) -> Option<(usize, usize, usize)> {
+    let mut p = u32_at(b, 0x144AC0)?;
+    if u32_at(b, p)? != 1234321 || u32_at(b, p.checked_add(4)?)? != 800 {
+        return None
+    }
+    p += 16;
+    for _ in 0..3 {
+        p = skip(b, p)?;
+    }
+    let (before, after) = (u32_at(b, p)?.checked_mul(4)?, u32_at(b, p + 4)?.checked_mul(4)?);
+    let table = p.checked_add(8 + before)?;
+    p = table.checked_add(256)?.checked_add(after)?;
+    let n = u32_at(b, p)?;
+    b.get(p + 4..(p + 4).checked_add(n)?).filter(|e| !e.is_empty())?;
+    Some((table, p + 4, n))
+}
+
 impl<'a> Exe<'a> {
     fn open(b: &'a [u8]) -> Option<Self> {
-        let mut p = u32_at(b, 0x144AC0)?;
-        if u32_at(b, p)? != 1234321 || u32_at(b, p + 4)? != 800 {
-            return None
-        }
-        p += 16;
-        for _ in 0..3 {
-            p = skip(b, p)?;
-        }
-        let (before, after) = (u32_at(b, p)?.checked_mul(4)?, u32_at(b, p + 4)?.checked_mul(4)?);
-        p = p.checked_add(8 + before)?;
-        let swap: [u8; 256] = b.get(p..p + 256)?.try_into().ok()?;
-        p = p.checked_add(256 + after)?;
-        let n = u32_at(b, p)?;
-        let enc = b.get(p + 4..(p + 4).checked_add(n)?).filter(|e| !e.is_empty())?;
-        Some(Self { head: &b[..p], plain: decrypt(&swap, enc), swap, tail: &b[p + 4 + n..] })
+        let (table, start, n) = region_cifrada(b)?;
+        let swap: [u8; 256] = b.get(table..table + 256)?.try_into().ok()?;
+        Some(Self { head: &b[..start - 4], plain: decrypt(&swap, &b[start..start + n]), swap, tail: &b[start + n..] })
     }
 
     fn build(&self, plain: Vec<u8>) -> Vec<u8> {
@@ -130,7 +141,7 @@ impl<'a> Exe<'a> {
     }
 }
 
-fn decrypt(swap: &[u8; 256], enc: &[u8]) -> Vec<u8> {
+pub(crate) fn decrypt(swap: &[u8; 256], enc: &[u8]) -> Vec<u8> {
     let mut reverse = [0u8; 256];
     for (i, &v) in swap.iter().enumerate() {
         reverse[v as usize] = i as u8;
@@ -145,7 +156,7 @@ fn decrypt(swap: &[u8; 256], enc: &[u8]) -> Vec<u8> {
     d
 }
 
-fn encrypt(swap: &[u8; 256], mut d: Vec<u8>) -> Vec<u8> {
+pub(crate) fn encrypt(swap: &[u8; 256], mut d: Vec<u8>) -> Vec<u8> {
     for i in 0..d.len() {
         d.swap(i, i.saturating_sub(swap[i & 255] as usize));
     }
@@ -222,48 +233,48 @@ fn replace(exe: &Path, base: &[u8], data: &[u8], backup: &Path, write: &dyn Fn(&
     })
 }
 
-/// Actualiza `exe` con el parche y, si falla, con el exe completo que da `download`. Si el archivo no es la base,
-/// no se toca. Devuelve None si bastó el parche, o por qué hubo que descargar.
+/// Actualiza `exe` con el parche y, si falla, con el exe completo que da `complete`. Si el archivo no es la base,
+/// no se toca. Devuelve None si bastó el parche, o por qué hubo que poner el completo.
 fn update_exe(
     exe: &Path,
     parche: &Parche,
     backup: &Path,
     write: &dyn Fn(&Path, &[u8]) -> std::io::Result<()>,
-    download: impl FnOnce(&Huella) -> Result<Vec<u8>, String>,
+    complete: impl FnOnce() -> Result<Vec<u8>, String>,
 ) -> Result<Option<String>, String> {
     if actualizar::is_running(exe) {
-        return Err("El juego está abierto. Ciérralo para actualizar el mod.".into())
+        return Err(modpack::GAME_OPEN.into())
     }
     let base = std::fs::read(exe).map_err(|e| format!("No se pudo leer {}: {e}. No se cambió nada.", exe.display()))?;
     if !parche.base.coincide(&base) {
         return Err(format!("{} no es el exe del mod {}. No se cambió nada.", exe.display(), parche.base.version))
     }
     let Err(why) = aplicar(&base, parche).and_then(|data| replace(exe, &base, &data, backup, write)) else { return Ok(None) };
-    let full = download(&parche.destino).and_then(|data| {
+    let full = complete().and_then(|data| {
         if !parche.destino.coincide(&data) {
-            return Err("lo descargado no es el exe esperado".into())
+            return Err("el exe completo no es el esperado".into())
         }
         replace(exe, &base, &data, backup, write)
     });
     match full {
         Ok(()) => Ok(Some(why)),
         Err(e) => Err(format!(
-            "No se pudo actualizar el mod: falló el parche ({why}) y también la descarga del exe completo ({e}). Sigues con el mod {}, sin cambios.",
+            "No se pudo actualizar el mod: falló el parche ({why}) y también el exe completo ({e}). Sigues con el mod {}, sin cambios.",
             parche.base.version
         )),
     }
 }
 
 /// Como modpack::install, pero un exe con parche se actualiza con él. Devuelve los archivos escritos y,
-/// si hubo que descargar el exe completo, el aviso para el jugador.
+/// si hubo que poner el exe completo, el aviso para el jugador.
 pub fn install(dir: &Path, updated: Option<&str>, backup: &Path) -> Result<(usize, Option<String>), String> {
     let mut notice = None;
     let mut patched = 0;
     if modpack::installed(dir, updated) == Installed::Old {
         if let Some(parche) = pendiente(dir) {
-            let download = |h: &Huella| actualizar::download_mod_exe(h.tamano, &h.sha256);
-            notice = update_exe(&modpack::mod_exe(dir), parche, backup, &write_file, download)?
-                .map(|why| format!("El parche no se pudo aplicar ({why}); se descargó el exe completo."));
+            let complete = || Ok(modpack::embedded_exe().to_vec());
+            notice = update_exe(&modpack::mod_exe(dir), parche, backup, &write_file, complete)?
+                .map(|why| format!("El parche no se pudo aplicar ({why}); se puso el exe completo del launcher."));
             patched = 1;
         }
     }
@@ -302,8 +313,8 @@ mod tests {
         std::fs::read_dir(d).unwrap().count()
     }
 
-    fn no_download(_: &Huella) -> Result<Vec<u8>, String> {
-        panic!("no debía descargar")
+    fn no_complete() -> Result<Vec<u8>, String> {
+        panic!("no debía usar el exe completo")
     }
 
     #[test]
@@ -318,14 +329,14 @@ mod tests {
 
     #[test]
     fn aplica_los_parches_y_guarda_la_base() {
-        for version in ["10.58", "10.59"] {
+        for version in ["10.58", "10.59", "10.60"] {
             let base = exe_of(version);
             let d = game(&format!("aplica_{version}"), &base);
             let copy = d.join("copia");
-            assert_eq!(update_exe(&modpack::mod_exe(&d), parche(version), &copy, &write_file, no_download), Ok(None));
+            assert_eq!(update_exe(&modpack::mod_exe(&d), parche(version), &copy, &write_file, no_complete), Ok(None));
             let out = read(&d);
-            assert_eq!(sha256(&out), "c2f21c5a380f14771b41ec08f4ed7004de0b16a8db48143128418484f5b7d727", "{version}");
-            assert!(out == exe_of("10.60") && std::fs::read(copy.join(modpack::MOD_FILE)).unwrap() == base);
+            assert_eq!(sha256(&out), "03b86a992b7d2c717b7417ca4cf33e332d665c56ed8fcb53b582297859acde03", "{version}");
+            assert!(out == exe_of("10.61") && std::fs::read(copy.join(modpack::MOD_FILE)).unwrap() == base);
             assert_eq!(files(&d), 2, "sin temporales");
             std::fs::remove_dir_all(&d).unwrap();
         }
@@ -351,7 +362,7 @@ mod tests {
         assert!(aplicar(&base, parche("10.59")).unwrap_err().contains("no es el del mod"));
         let d = game("byte", &base);
         assert!(pendiente(&d).is_none());
-        let e = update_exe(&modpack::mod_exe(&d), parche("10.59"), &d.join("copia"), &write_file, no_download).unwrap_err();
+        let e = update_exe(&modpack::mod_exe(&d), parche("10.59"), &d.join("copia"), &write_file, no_complete).unwrap_err();
         assert!(e.contains("No se cambió nada"), "{e}");
         assert!(read(&d) == base && files(&d) == 1);
         std::fs::remove_dir_all(&d).unwrap();
@@ -366,7 +377,7 @@ mod tests {
             std::fs::write(path, &data[..data.len() / 2])?;
             Err(std::io::Error::other("disco lleno (simulado)"))
         };
-        let offline = |_: &Huella| Err("sin conexión (simulado)".to_string());
+        let offline = || Err("sin conexión (simulado)".to_string());
         let e = update_exe(&modpack::mod_exe(&d), parche("10.59"), &d.join("copia"), &half, offline).unwrap_err();
         assert!(e.contains("disco lleno") && e.contains("sin conexión") && e.contains("sin cambios"), "{e}");
         assert!(read(&d) == base && files(&d) == 2, "solo el exe y la copia");
@@ -381,30 +392,18 @@ mod tests {
     }
 
     #[test]
-    fn si_falla_el_parche_se_descarga_el_exe_completo() {
-        let (base, full) = (exe_of("10.59"), exe_of("10.60"));
+    fn si_falla_el_parche_se_pone_el_exe_completo() {
+        let (base, full) = (exe_of("10.59"), exe_of("10.61"));
         let d = game("respaldo", &base);
         let exe = modpack::mod_exe(&d);
-        // una descarga que no es el exe esperado tampoco se pone
-        let e = update_exe(&exe, &broken(), &d.join("copia"), &write_file, |_| Ok(b"otro".to_vec())).unwrap_err();
+        // un exe completo que no es el esperado tampoco se pone
+        let e = update_exe(&exe, &broken(), &d.join("copia"), &write_file, || Ok(b"otro".to_vec())).unwrap_err();
         assert!(e.contains("no es el exe esperado") && read(&d) == base, "{e}");
-        let why = update_exe(&exe, &broken(), &d.join("copia"), &write_file, |_| Ok(full.clone())).unwrap();
+        // el respaldo de verdad: el que lleva el launcher
+        assert!(modpack::embedded_exe() == &full[..]);
+        let why = update_exe(&exe, &broken(), &d.join("copia"), &write_file, || Ok(modpack::embedded_exe().to_vec())).unwrap();
         assert!(why.unwrap().contains("no es el exe esperado"));
         assert!(read(&d) == full && std::fs::read(d.join("copia").join(modpack::MOD_FILE)).unwrap() == base);
-        std::fs::remove_dir_all(&d).unwrap();
-    }
-
-    /// El respaldo por HTTP. Necesita un servidor local con actualizacion.json y contenido.zip:
-    /// RELOADED_PLAYER_PRUEBA_URL=http://127.0.0.1:PUERTO cargo test --features prueba_local -- --ignored servidor_local
-    #[test]
-    #[ignore]
-    #[cfg(feature = "prueba_local")]
-    fn respaldo_con_servidor_local() {
-        let base = exe_of("10.59");
-        let d = game("servidor", &base);
-        let download = |h: &Huella| actualizar::download_mod_exe(h.tamano, &h.sha256);
-        let why = update_exe(&modpack::mod_exe(&d), &broken(), &d.join("copia"), &write_file, download).unwrap();
-        assert!(why.is_some() && read(&d) == exe_of("10.60"));
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

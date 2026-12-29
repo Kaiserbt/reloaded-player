@@ -34,6 +34,8 @@ const DIFFICULTY: i32 = 2;
 const INCUBATOR: i32 = 4;
 const RECORD: i32 = 5;
 const PICK: i32 = 7;
+/// "Personaje y rival" (mods since v10.61): `mf_pt` is a sprite to preview, `mf_dn` > 0 a row that changes something.
+const CHARS: i32 = 8;
 
 /// What a click does, as the scripts of the mod understand it.
 const PICK_ROW: i32 = 1;
@@ -79,6 +81,9 @@ struct Detail {
     egg: Option<i32>,
     level: i32,
     chip: Option<(gml::String, i32)>,
+    /// Sprite shown above the text, only in "Personaje y rival".
+    portrait: Option<i32>,
+    chars: bool,
 }
 
 #[derive(Clone)]
@@ -347,6 +352,7 @@ impl Game {
                         Kind::Egg(self.number(b"mf_dn", row as u32))
                     }
                 },
+                3 if window == CHARS && self.number(b"mf_dn", row as u32) <= 0 => Kind::Plain,
                 3 if modes => Kind::Opens,
                 3 => Kind::Button { sure: false, danger: false },
                 4 => Kind::Button { sure: self.number(b"mf_c", 0) == row, danger: true },
@@ -371,6 +377,8 @@ impl Game {
             },
             3 if modes && eggs && chosen <= 6 => "Hueco vacío".to_string(),
             3 if window == RECORD && chosen < total => "Solo para mirar".to_string(),
+            3 if window == CHARS && self.number(b"mf_dn", chosen.max(0) as u32) > 0 => format!("{}: cambiar", yes),
+            3 if window == CHARS => "Solo para mirar".to_string(),
             3 => format!("{}: aplicar", yes),
             4 => format!("{} dos veces: aplicar", yes),
             _ => format!("{}: elegir", yes),
@@ -402,7 +410,7 @@ impl Game {
             let pictures: Vec<i32> = String::from_utf8_lossy(self.shown(b"mf_dp", chosen).as_ref())
                 .split('|')
                 .filter_map(|n| n.parse().ok())
-                .take(4)
+                .take(if window == CHARS { 6 } else { 4 })
                 .collect();
             let level = self.number(b"mf_dn", chosen.max(0) as u32);
             let chip = match kind {
@@ -413,7 +421,7 @@ impl Game {
                 1 => Some((self.shown(b"mf_v", chosen), ACCENT)),
                 2 => Some((self.panel_option(chosen), ACCENT)),
                 3 if eggs && !pictures.is_empty() => Some((self.panel_words(&format!("{}%", level)), ACCENT)),
-                3 if level > 0 => {
+                3 if level > 0 && window != CHARS => {
                     let word = ["", "Fácil", "Normal", "Difícil", "Extremo"][level.min(4) as usize];
                     Some((self.panel_words(word), ACCENT))
                 },
@@ -422,7 +430,9 @@ impl Game {
             Side::Mode(Detail {
                 name: without_number(&self.shown(b"mf_t", chosen)),
                 egg: (eggs && !pictures.is_empty()).then_some(level),
-                level: if kind == 3 && !eggs { level.clamp(0, 4) } else { 0 },
+                level: if kind == 3 && !eggs && window != CHARS { level.clamp(0, 4) } else { 0 },
+                portrait: (window == CHARS).then(|| self.number(b"mf_pt", chosen.max(0) as u32)).filter(|s| *s >= 0),
+                chars: window == CHARS,
                 pictures,
                 eggs,
                 short: self.shown(b"mf_dr", chosen),
@@ -479,6 +489,7 @@ impl Game {
         let side_w = match window.side {
             Side::None => 0.0,
             Side::Pokemon { .. } => (inner * 0.3).min(96.0).floor(),
+            Side::Mode(ref detail) if detail.chars => (inner * 0.44).min(150.0).floor(),
             Side::Mode(_) => (inner * 0.34).min(128.0).floor(),
         };
         let sections_w = match &window.sections {
@@ -500,13 +511,16 @@ impl Game {
             column.as_ref().filter(|c| c.focused).and_then(|c| Some(c.items.get(c.chosen?)?.text.clone()))
         };
         let mut about: Vec<gml::String> = match &window.about {
-            Some(text) => self.mode_lines(text, inner - 8.0, SMALL).into_iter().take(2).collect(),
+            Some(text) => {
+                let most = if matches!(window.side, Side::Mode(ref d) if d.chars) { 3 } else { 2 };
+                self.mode_lines(text, inner - 8.0, SMALL).into_iter().take(most).collect()
+            },
             None => {
                 let name = chosen_name(&window.list).or_else(|| chosen_name(&window.sections));
                 vec![name.unwrap_or_else(|| gml::String::from(""))]
             },
         };
-        let lines = if window.about.is_some() { 2 } else { 1 };
+        let lines = if window.about.is_some() { about.len().max(2) } else { 1 };
         about.resize(lines, gml::String::from(""));
         let footer_h = line_h * (lines as f64 + 1.0) + 5.0;
 
@@ -703,10 +717,19 @@ impl Game {
         self.box_shape(area.x, area.y, area.w, area.h, 5.0, PANEL_BACK);
         let middle = area.x + area.w / 2.0;
         let width = area.w - 8.0;
-        let (name, _) = self.panel_cut(&detail.name, width, SIZE);
-        page.say(middle, area.y + 3.0 + row_h / 2.0, name, SIZE, TITLE, Halign::Middle);
-        self.box_shape(area.x + 6.0, area.y + row_h + 5.0, area.w - 12.0, 0.8, 0.0, LINE);
-        let mut y = area.y + row_h + 9.0;
+        // in "Personaje y rival" a long name takes two lines instead of being cut
+        let titles = if detail.chars {
+            self.mode_lines(&detail.name, width, SIZE).into_iter().take(2).collect()
+        } else {
+            vec![detail.name.clone()]
+        };
+        let extra = row_h * (titles.len().max(1) - 1) as f64;
+        for (at, title) in titles.iter().enumerate() {
+            let (title, _) = self.panel_cut(title, width, SIZE);
+            page.say(middle, area.y + 3.0 + row_h * (at as f64 + 0.5), title, SIZE, TITLE, Halign::Middle);
+        }
+        self.box_shape(area.x + 6.0, area.y + extra + row_h + 5.0, area.w - 12.0, 0.8, 0.0, LINE);
+        let mut y = area.y + extra + row_h + 9.0;
         let mut bottom = area.y + area.h - 3.0;
 
         if let Some((text, tone)) = &detail.chip {
@@ -728,7 +751,29 @@ impl Game {
                 self.triangle([(cx - 3.2, cy), (cx, cy + 3.2), (cx + 3.2, cy)], colour);
             }
         }
-        let count = detail.pictures.len();
+        if let Some(sprite) = detail.portrait {
+            let tall = (bottom - y - row_h).min(40.0);
+            if tall >= 16.0 {
+                page.sprites.push((sprite, 0, middle, y + tall / 2.0, width, tall));
+                y += tall + 2.0;
+            }
+        }
+        let mut count = detail.pictures.len();
+        if detail.chars && count > 3 {
+            // a team: rows of three, as many rows as fit
+            for (at, pokemon) in detail.pictures.iter().enumerate() {
+                let (line, column) = (at / 3, at % 3);
+                let across = 3.min(count - line * 3);
+                let apart = 30.0_f64.min((area.w - 24.0) / 2.0);
+                let place = (middle + apart * (column as f64 - (across as f64 - 1.0) / 2.0)).round();
+                let place_y = (y + 12.0 + 22.0 * line as f64).round();
+                if place_y + 12.0 <= bottom {
+                    page.icons.push([pokemon.abs().into(), place.into(), place_y.into(), 1.into(), (-1).into(), 1.into()]);
+                }
+            }
+            y += 22.0 * ((count + 2) / 3) as f64 + 4.0;
+            count = 0;
+        }
         if count > 0 && bottom - y >= 24.0 {
             let apart = (if count > 3 { 22.0 } else { 28.0_f64 }).min((area.w - 24.0) / (count.max(2) - 1) as f64);
             for (at, pokemon) in detail.pictures.iter().enumerate() {

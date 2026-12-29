@@ -107,7 +107,7 @@ Un recordatorio de las teclas del launcher. Están en [ATAJOS.md](ATAJOS.md).
 ### Actualizaciones
 
 - **Buscar actualizaciones**: busca una versión nueva del launcher o del mod. El launcher también lo busca solo al abrirse.
-- Las actualizaciones no se descargan sin que pulses **Actualizar**, salvo el mod completo cuando falla el cambio por partes (ver abajo). La lista de códigos de regalo se descarga sola al abrir el launcher. Los archivos que se cambian se guardan antes en una copia, y tus partidas y opciones no se tocan.
+- Las actualizaciones no se descargan sin que pulses **Actualizar**. La lista de códigos de regalo se descarga sola al abrir el launcher. Los archivos que se cambian se guardan antes en una copia, y tus partidas y opciones no se tocan.
 - Si no hay internet, el launcher funciona igual.
 
 ## Cómo se actualiza
@@ -117,9 +117,11 @@ Al abrir el launcher busca en la página de descargas si hay algo nuevo y te lo 
 - **Launcher nuevo**: se descarga y reemplaza al anterior.
 - **Contenido nuevo** (mod, Pokémon, megapiedras, tienda): se descarga aparte y se instala en tu juego.
 
+Desde la v1.26.4, el launcher descarga solo las partes que cambiaron de cada actualización. Comprueba el resultado y, si algo no encaja, descarga la versión completa.
+
 El mod nuevo reemplaza al anterior. El mod anterior se guarda en `ReloadedPlayer_datos\copias_contenido`.
 
-Si tu juego tiene el mod v10.58 o v10.59, el launcher solo cambia las partes del mod que son distintas, al abrirse o al pulsar **Jugar**, con el juego cerrado. Comprueba el resultado antes de usarlo. Si algo falla, intenta descargar el mod completo y te avisa; si tampoco puede, tu mod queda como estaba.
+Si tu juego tiene el mod v10.58, v10.59 o v10.60, el launcher solo cambia las partes del mod que son distintas, al abrirse o al pulsar **Jugar**, con el juego cerrado. Comprueba el resultado antes de usarlo. Si algo falla, pone el mod completo que lleva dentro y te avisa; si tampoco puede, tu mod queda como estaba.
 
 ## Carpetas del launcher
 

@@ -144,6 +144,10 @@ impl App {
             return ctx.request_repaint_after(Duration::from_millis(500))
         }
         if self.game_is_open() {
+            // se avisa una vez, y no de la propia partida abierta desde aquí (esa ya se ve abajo)
+            if self.next_look.is_none() && !self.upgrades.is_empty() {
+                self.fail(modpack::GAME_OPEN);
+            }
             self.next_look = Some(Instant::now() + Duration::from_secs(3));
             return ctx.request_repaint_after(Duration::from_secs(3))
         }
@@ -277,7 +281,8 @@ impl App {
                     }
                 },
             },
-            Step::Launcher(rx) => match received(rx, || Err(cut())) {
+            // al salir bien el hilo ya terminó: si se vuelve a mirar mientras se cierra, parecería que se cortó
+            Step::Launcher(rx) if !self.update.leaving => match received(rx, || Err(cut())) {
                 None => {},
                 Some(Ok(())) => {
                     self.update.leaving = true;
@@ -301,7 +306,7 @@ impl App {
 
     fn apply_update(&mut self, ready: Ready, keep_own: bool) {
         if self.game_is_open() {
-            self.update.step = Step::Message("El juego está abierto. Ciérralo y pulsa \"Buscar actualizaciones\" en Opciones. No se cambió nada.".into());
+            self.update.step = Step::Message("El juego está abierto. Ciérralo: la actualización se reintentará al volver a abrir el launcher. No se cambió nada.".into());
             return
         }
         if ready.content.is_none() {
@@ -386,7 +391,8 @@ impl App {
                             ui.label(egui::RichText::new(d.display().to_string()).small().weak());
                         }
                     }
-                    ui.label(format!("Descarga: {}.", mb(offer.size())));
+                    let only = if offer.launcher_patch.is_some() || offer.content_patches.is_some() { " (solo lo que cambió)" } else { "" };
+                    ui.label(format!("Descarga: {}{only}.", mb(offer.size())));
                     if !offer.notes.is_empty() {
                         ui.separator();
                         egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| ui.label(&offer.notes));
@@ -402,6 +408,9 @@ impl App {
                     let (done, total) = (progress.done.load(Relaxed), progress.total.load(Relaxed).max(1));
                     let checking = progress.checking.load(Relaxed) || done >= total;
                     ui.label(if checking { "Comprobando…".to_string() } else { format!("Descargando: {} de {}", mb(done), mb(total)) });
+                    if progress.full.load(Relaxed) {
+                        ui.label(egui::RichText::new("El parche no servía para tus archivos: se descarga completo.").small().weak());
+                    }
                     ui.add(egui::ProgressBar::new(done as f32 / total as f32).show_percentage());
                     buttons(ui, &mut [("Cancelar", Action::Close)]);
                 },

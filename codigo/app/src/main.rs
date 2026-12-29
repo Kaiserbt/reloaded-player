@@ -5,6 +5,7 @@ mod actualizar_ui;
 mod config;
 mod datos;
 mod datos_ui;
+mod diferencias;
 mod modpack;
 mod mods;
 mod parches;
@@ -94,6 +95,8 @@ enum Confirm {
     Restore { backup: Backup, slot: Option<u32> },
     DeleteState(saves::StateFile),
     DeleteTest(pruebas::Test),
+    /// Poner el mod completo sobre un exe que no se reconoce.
+    ReplaceMod(PathBuf),
 }
 
 struct App {
@@ -258,6 +261,15 @@ impl App {
         }
     }
 
+    /// ¿El juego usa, o le falta el mod por culpa de, un "Pokemon Reloaded Mod.exe" que no se reconoce?
+    fn has_unknown_mod(&self, game: &Game) -> bool {
+        let dir = game.dir();
+        let uses = game.exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case(modpack::MOD_FILE));
+        (uses || !self.has_mod(&dir))
+            && modpack::installed(&dir, self.update.mod_hash(&dir).as_deref()) == modpack::Installed::Foreign
+            && modpack::same_version(&dir)
+    }
+
     /// Añade el juego (si no estaba) y lo selecciona. Devuelve si es nuevo.
     fn add_game(&mut self, name: String, exe: PathBuf) -> bool {
         let found = self.config.games.iter().position(|g| g.exe == exe);
@@ -272,6 +284,11 @@ impl App {
 
     /// Instala en segundo plano los archivos del mod que falten en la carpeta del juego.
     fn start_install(&mut self, dir: PathBuf) {
+        self.spawn_install(dir, false)
+    }
+
+    /// Con `force`, también reemplaza (con copia) un exe del mod que no se reconoce: solo tras confirmarlo.
+    fn spawn_install(&mut self, dir: PathBuf, force: bool) {
         if self.installing.is_some() {
             return self.fail("Ya se está instalando el mod. Espera a que termine.")
         }
@@ -280,7 +297,11 @@ impl App {
         let updated = self.update.mod_hash(&dir);
         std::thread::spawn(move || {
             let backup = actualizar::backup_of(&actualizar::backup_root(), 0, &target);
-            let _ = tx.send(parches::install(&target, updated.as_deref(), &backup));
+            let _ = tx.send(if force {
+                modpack::install_over_foreign(&target, updated.as_deref(), &backup).map(|n| (n, None))
+            } else {
+                parches::install(&target, updated.as_deref(), &backup)
+            });
         });
         self.installing = Some((dir, rx));
         self.info(format!("Instalando el mod {}…", mod_version()));
@@ -318,6 +339,7 @@ impl App {
                 self.patch_failed.push(dir);
                 self.fail(format!("{e} Pulsa Jugar para usar el que tienes."));
             },
+            Err(e) if e == modpack::GAME_OPEN => self.fail(e),
             Err(e) => self.fail(format!("{} Puedes volver a intentarlo: sigue donde se quedó.", e)),
         }
     }
@@ -594,9 +616,14 @@ impl App {
         }
         let mut action: Option<(usize, &'static str)> = None;
         // versión del mod de cada juego y si le falta el de la app
-        let mods: Vec<_> = self.config.games.iter().map(|g| (self.mod_version(g), !self.has_mod(&g.dir()))).collect();
+        let mods: Vec<_> = self
+            .config
+            .games
+            .iter()
+            .map(|g| (self.mod_version(g), !self.has_mod(&g.dir()), self.has_unknown_mod(g)))
+            .collect();
         egui::ScrollArea::vertical().show(ui, |ui| {
-            for (i, (game, (version, missing))) in self.config.games.iter().zip(&mods).enumerate() {
+            for (i, (game, (version, missing, unknown))) in self.config.games.iter().zip(&mods).enumerate() {
                 let selected = self.selected == Some(i);
                 egui::Frame::group(ui.style())
                     .fill(if selected { ui.visuals().selection.bg_fill.gamma_multiply(0.35) } else { egui::Color32::TRANSPARENT })
@@ -623,6 +650,16 @@ impl App {
                                 }
                                 if !exists {
                                     ui.colored_label(egui::Color32::LIGHT_RED, "No se encuentra el exe en esa ruta.");
+                                } else if *unknown {
+                                    ui.colored_label(egui::Color32::YELLOW, format!("\"{}\" no es un mod conocido: está alterado o es tuyo. No se ha tocado.", modpack::MOD_FILE));
+                                    let can = self.installing.is_none() && self.running.is_none();
+                                    if ui
+                                        .add_enabled(can, egui::Button::new(format!("Poner la {} completa", mod_version().trim_start_matches('v'))).small())
+                                        .on_hover_text("Pide confirmación y antes guarda una copia del exe actual. No cambia tus partidas.")
+                                        .clicked()
+                                    {
+                                        action = Some((i, "replace_mod"));
+                                    }
                                 } else if *missing {
                                     ui.horizontal(|ui| {
                                         ui.colored_label(egui::Color32::YELLOW, format!("Falta el mod {}.", mod_version()));
@@ -673,6 +710,7 @@ impl App {
                         self.fail(format!("Ese juego no parece la versión 1.9.3.2: el mod {} no le sirve.", mod_version()))
                     }
                 },
+                "replace_mod" => self.confirm = Some(Confirm::ReplaceMod(self.config.games[i].dir())),
                 "remove" => self.confirm = Some(Confirm::RemoveGame(i)),
                 "rename" => self.renaming = Some((i, self.config.games[i].name.clone())),
                 "rename_done" => {
@@ -1217,6 +1255,15 @@ impl App {
                     self.config.games.get(*i).map(|g| g.name.as_str()).unwrap_or("")
                 ),
             ),
+            Confirm::ReplaceMod(dir) => (
+                "Reemplazar el mod",
+                format!(
+                    "¿Poner el mod {} completo en {}?\nReemplaza el \"{}\" actual, que antes se copia en ReloadedPlayer_datos\\copias_contenido. Tus partidas no se tocan.",
+                    mod_version(),
+                    dir.display(),
+                    modpack::MOD_FILE
+                ),
+            ),
             Confirm::DeleteState(st) => (
                 "Borrar estado",
                 format!("¿Borrar \"{}\" del {}?\nNo se puede recuperar. Tus partidas no se tocan.", st.what, st.modified),
@@ -1263,6 +1310,7 @@ impl App {
                         self.info(format!("{} se quitó de la biblioteca.", g.name));
                     }
                 },
+                Some(Confirm::ReplaceMod(dir)) => self.spawn_install(dir, true),
                 Some(Confirm::DeleteState(st)) => match saves::delete_state(&st) {
                     Ok(()) => {
                         self.refresh_saves();

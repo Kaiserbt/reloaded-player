@@ -4,6 +4,8 @@
   python compilar_todo.py launcher   compila los 3 launchers (llevan dentro el emulador)
   python compilar_todo.py            las dos cosas
 
+Con COMPILAR_EN=<carpeta> se compila en <carpeta>/motor y <carpeta>/launcher (se reutilizan) en vez de en target.
+
 Los exe quedan en app/target/**/release/reloaded-player.exe. Necesita:
   rustup target add i686-pc-windows-msvc --toolchain 1.77 ; rustup component add rust-src --toolchain stable
 """
@@ -15,6 +17,9 @@ ROOT = Path(__file__).resolve().parent.parent
 HOME = str(Path.home())
 CARGO = os.environ.get("CARGO_HOME", HOME + r"\.cargo")
 RUSTUP = os.environ.get("RUSTUP_HOME", HOME + r"\.rustup")
+EN = os.environ.get("COMPILAR_EN")
+MOTOR = Path(EN) / "motor" if EN else ROOT / "OpenGMK/target"
+LAUNCHER = Path(EN) / "launcher" if EN else ROOT / "app/target"
 
 
 def env(arch, **extra):
@@ -31,8 +36,8 @@ def env(arch, **extra):
 
 
 def run(name, args, cwd, e):
-    log = ROOT / "app" / "target" / f"compilar_{name}.log"
-    log.parent.mkdir(exist_ok=True)
+    log = LAUNCHER / f"compilar_{name}.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
     with open(log, "w") as f:
         code = subprocess.call(["cargo", "build", "--release", *args], cwd=cwd, env=e, stdout=f, stderr=f)
     print(name, "listo" if code == 0 else f"FALLO (ver {log})", flush=True)
@@ -49,7 +54,7 @@ def clean_exe(name, exe):
 
 
 def emulator(win7, arch):
-    target = ROOT / "OpenGMK/target" / ("win7" if win7 else "win10")
+    target = MOTOR / ("win7" if win7 else "win10")
     return target, target / f"{arch}-pc-windows-msvc/release/gm8emulator.exe"
 
 
@@ -73,7 +78,7 @@ def emulator_exe(win7, arch):
 
 def build_launcher(b):
     name, win7, arch = b
-    target = ROOT / "app/target" / ("win7-32" if name == "w7-32" else "win7" if win7 else "win10")
+    target = LAUNCHER / ("win7-32" if name == "w7-32" else "win7" if win7 else "win10")
     e = env(arch, CARGO_TARGET_DIR=str(target), EMULADOR_EXE=str(emulator_exe(win7, arch)))
     args = ["--locked", "--target", f"{arch}-{'win7' if win7 else 'pc'}-windows-msvc"]
     if win7:

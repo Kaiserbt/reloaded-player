@@ -1,6 +1,6 @@
 # Guía del mod de Reloaded Player
 
-Esta guía explica qué trae el mod (versión **v10.60**, incluida en **Reloaded Player v1.26.3**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
+Esta guía explica qué trae el mod (versión **v10.61**, incluida en **Reloaded Player v1.26.4**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
 
 Si buscas las teclas, mira [ATAJOS.md](ATAJOS.md). Si buscas cómo usar el programa, mira [GUIA_LAUNCHER.md](GUIA_LAUNCHER.md).
 
@@ -31,7 +31,7 @@ Pulsa **F3** durante el juego. Aparece el menú principal con 10 secciones:
 | 2 | PC y equipos | Cajas y equipos guardados |
 | 3 | Objetos y dinero | Dar objetos y dinero, ordenar la mochila y DT infinitas |
 | 4 | Modos y dificultad | Modos de juego y dificultad de combate |
-| 5 | Crianza | Súper crianza, incubadora y rapidez al criar |
+| 5 | Crianza | Súper crianza e incubadora |
 | 6 | Salvajes y eventos | Forzar encuentros y activar eventos |
 | 7 | Frente de Batalla | Ganar retos del Frente de Batalla |
 | 8 | Personaje y rival | Cambiar tu personaje, jugar como un Pokémon y editar al rival |
@@ -84,12 +84,13 @@ Ninguna de estas dos opciones usa datos de Showdown: funcionan con los Pokémon 
 
 ### 3. Objetos y dinero
 
-1. **Buscar objeto**: escribe parte del nombre y elige el objeto.
-2. **Sumar dinero**: añade dinero a tu cuenta.
-3. **Sumar fichas de casino**: añade fichas del casino.
+1. **Buscar objeto**: escribe parte del nombre y elige el objeto. Los objetos clave no aparecen.
+2. **Dinero: añadir o quitar**: cambia tu dinero.
+3. **Fichas del casino: añadir o quitar**: cambia tus fichas del casino.
 4. **Unir pilas repetidas**: junta los objetos repetidos en una sola pila.
 5. **Vaciar un bolsillo**: deja vacío un bolsillo de la mochila.
 6. **DT infinitas: Sí o No**: con *Sí*, las Directrices Técnicas no se gastan al usarlas. No añade DT a la mochila.
+7. **Completar mochila por categoría**: añade todos los objetos de una categoría (DT, MT, Poké Balls, bayas y otras). Eliges cuántos de cada uno, de 1 a 999. No quita lo que ya tienes, y los objetos clave y las MO no están incluidos.
 
 La mochila admite hasta 900 objetos, 200 objetos clave, 80 Poké Balls y 150 bayas.
 
@@ -120,10 +121,11 @@ Todos están activos por defecto. Apagar uno desactiva solo esa mejora.
 ### 5. Crianza
 
 - **Súper crianza**: activa o quita la súper crianza. Con ella activa, los huevos nacen con los IVs y NTVs al máximo.
-- **Incubadora y crianza**: muestra cómo van los huevos de tu equipo y permite dejar uno a punto de nacer. Con **Criar con dos Pokémon** eliges dos del equipo o del PC y generas su huevo; los padres no se mueven.
-- **Rapidez al criar** y **Rapidez al incubar**: aceleran la crianza y la incubación.
+- **Incubadora**: guarda hasta 6 huevos sin ocupar sitio en tu equipo, muestra cómo van y permite dejar uno a punto de nacer. Al nacer, eliges si el Pokémon va al equipo o al PC. Con **Criar con dos Pokémon** eliges dos del equipo o del PC y generas su huevo; los padres no se mueven.
 
-Se guarda con la partida.
+Los cambios se aplican al salir de la pantalla y se guardan con la partida.
+
+**Aviso:** si vuelves al mod v10.60 y guardas la partida, pierdes los huevos que tengas en la incubadora.
 
 ### 6. Salvajes y eventos
 
@@ -162,12 +164,12 @@ Elige el edificio del Frente de Batalla y marca la victoria:
 5. **Rival: cambiar skin**: cambia cómo se ve el rival.
 6. **Rival: cambiar inicial**: cambia el Pokémon inicial del rival.
 7. **Rival: equipo**: cambia el equipo del rival.
-8. **Rival: ver datos**: muestra los datos del rival.
+8. **Ficha de personaje y rival**: muestra juntos los datos de tu personaje y del rival, con vista previa, y permite cambiarlos.
 9. **Rival: volver al original**: deshace los cambios.
 
 ### 9. Trucos y ayudas
 
-Se guardan con la partida.
+Se aplican al salir de la pantalla y se guardan con la partida.
 
 - **Captura segura**: sí o no.
 - **Truco de PS** y **Truco de PP**: sí o no.

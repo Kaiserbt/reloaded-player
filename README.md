@@ -4,17 +4,19 @@ Launcher y mod para **Pokémon Reloaded 1.9.3.2**: abre el juego con un aspecto 
 
 Es un proyecto hecho por fans, gratuito y sin relación oficial con F3r, creador del juego original.
 
-## Novedades de la v1.26.3
+## Novedades de la v1.26.4
 
-Incluye el mod v10.60.
+Incluye el mod v10.61.
 
-- Menú F3 reordenado, con los modos de juego, la crianza con dos Pokémon y las DT infinitas como interruptor en **Objetos y dinero**.
-- Mochila ampliada: 900 objetos, 200 objetos clave, 80 Poké Balls y 150 bayas.
-- Salón de la fama con foto de las ligas que ganes desde ahora.
-- Equipo competitivo con varias versiones y tecla **Inicio** para abrir los equipos guardados.
-- Los estados rápidos anteriores a la v10.59 se adaptan a la mochila ampliada.
-- Las marcas **!** de los NPC se eligen en **Opciones** del launcher, para partidas nuevas.
-- El launcher ya no tiene la pestaña **Reglas**.
+- **Incubadora con sitio propio:** hasta 6 huevos que ya no ocupan lugar en tu equipo. Al nacer, eliges si el Pokémon va al equipo o al PC.
+- **Ficha de personaje y rival** nueva en el menú F3, con vista previa.
+- **Completar mochila por categoría**, en **Objetos y dinero**: eliges la categoría y la cantidad de cada objeto.
+- Dinero y fichas del casino: ahora se pueden añadir y también quitar.
+- La súper crianza, la incubadora y los trucos se guardan solos al salir de su pantalla.
+- El mod también se puede abrir sin el launcher, con el aspecto clásico.
+- Desde la próxima versión, las actualizaciones descargan solo lo que cambió. Esta todavía se descarga completa.
+
+**Aviso:** si vuelves al mod v10.60 y guardas la partida, pierdes los huevos que tengas en la incubadora.
 
 ## Guías
 
@@ -39,7 +41,7 @@ No uses el botón verde **Code > Download ZIP**: eso baja el código fuente, no 
 ### Qué trae ese archivo
 
 - El launcher, con el motor que abre el juego. No hay que instalar nada más.
-- El mod v10.60. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
+- El mod v10.61. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
 - Los 8 Pokémon nuevos, con sus sprites, versión shiny y sonidos.
 - Las 6 megapiedras nuevas y la tienda de Puntos de Batalla.
 - Los mapas del mapa en vivo.
@@ -137,9 +139,11 @@ El launcher se actualiza solo. Al abrirlo, mira en esta página si hay algo nuev
 - **Launcher nuevo:** se descarga y reemplaza al anterior.
 - **Contenido nuevo** (mod, Pokémon, megapiedras, tienda): se descarga aparte y se instala en tu juego.
 
-El mod nuevo reemplaza al anterior. Si el launcher trae un mod más nuevo que el de tu juego, lo pone solo al abrirse y guarda el anterior en `ReloadedPlayer_datos\copias_contenido`. Si tienes el mod v10.58 o v10.59, solo cambia las partes del mod que son distintas; si eso falla, descarga el mod completo y te avisa. Tus partidas y tus estados rápidos (Ctrl + S) siguen sirviendo después de actualizar, si los estados son del mod v10.22 o posterior.
+Desde la v1.26.4, el launcher descarga solo las partes que cambiaron. Si algo no encaja, descarga la versión completa.
 
-Las actualizaciones no se descargan sin que pulses **Actualizar**, salvo el mod completo cuando falla el cambio por partes. La lista de códigos de regalo se descarga sola al abrir el launcher. Los archivos que se cambian se guardan antes en una copia, y tus partidas y opciones no se tocan. Sin internet, el launcher funciona igual.
+El mod nuevo reemplaza al anterior. Si el launcher trae un mod más nuevo que el de tu juego, lo pone solo al abrirse y guarda el anterior en `ReloadedPlayer_datos\copias_contenido`. Si tienes el mod v10.58, v10.59 o v10.60, solo cambia las partes del mod que son distintas; si eso falla, pone el mod completo que lleva dentro y te avisa. Tus partidas y tus estados rápidos (Ctrl + S) siguen sirviendo después de actualizar, si los estados son del mod v10.22 o posterior.
+
+Las actualizaciones no se descargan sin que pulses **Actualizar**. La lista de códigos de regalo se descarga sola al abrir el launcher. Los archivos que se cambian se guardan antes en una copia, y tus partidas y opciones no se tocan. Sin internet, el launcher funciona igual.
 
 Si prefieres hacerlo a mano, descarga el launcher nuevo y ponlo en la misma carpeta que el anterior.
 
