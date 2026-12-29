@@ -4,9 +4,14 @@ Launcher y mod para **Pokémon Reloaded 1.9.3.2**: abre el juego con un aspecto 
 
 Es un proyecto hecho por fans, gratuito y sin relación oficial con F3r, creador del juego original.
 
-## Novedades de la v1.26.7
+## Novedades de la v1.26.8
 
-Incluye el mod v10.64.
+Incluye el mod v10.65.
+
+- **Marca «Generado artificialmente»:** aparece en la ficha de los Pokémon que generas, clonas o cambias desde F3, de las crías del mod y de los salvajes forzados que capturas. Los que ya tenías no se marcan.
+- **Regalos por código:** no llevan la marca y ahora pueden ser Pokémon competitivos, con shiny, movimientos y habilidad elegidos. Al recibir uno, la partida se guarda sola.
+
+### De la v1.26.7
 
 - **Teralitos en Completar mochila:** tienen su propia categoría y eliges cuántos, de 1 a 999. Antes iban con los Cristales Z y siempre se añadía 1.
 
@@ -55,7 +60,7 @@ No uses el botón verde **Code > Download ZIP**: eso baja el código fuente, no 
 ### Qué trae ese archivo
 
 - El launcher, con el motor que abre el juego. No hay que instalar nada más.
-- El mod v10.64. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
+- El mod v10.65. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
 - Los 8 Pokémon nuevos, con sus sprites, versión shiny y sonidos.
 - Las 6 megapiedras nuevas y la tienda de Puntos de Batalla.
 - Los mapas del mapa en vivo.

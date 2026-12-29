@@ -43,7 +43,7 @@ fn set_aside(file: &Path, into: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Solo las líneas con forma de regalo: CODIGO|objeto o pokemon|número|cantidad|nivel. El juego lee cp1252.
+/// Solo las líneas con forma de regalo: CODIGO|objeto o pokemon|número|cantidad|nivel, o CODIGO|competitivo|número||nivel|shiny|movimientos|habilidad. El juego lee cp1252.
 fn clean_codes(text: &str) -> String {
     text.lines()
         .map(|l| l.trim().trim_start_matches('\u{feff}'))
@@ -54,7 +54,7 @@ fn clean_codes(text: &str) -> String {
                 && !f[0].is_empty()
                 && f[0].len() <= 24
                 && f[0].chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-                && matches!(f[1], "objeto" | "pokemon")
+                && matches!(f[1], "objeto" | "pokemon" | "competitivo")
                 && f[2].parse::<u32>().is_ok()
         })
         .map(|l| format!("{l}\r\n"))
@@ -87,5 +87,7 @@ mod tests {
     #[test]
     fn solo_pasan_los_regalos_bien_escritos() {
         assert_eq!(clean_codes("# nota\nHOLA|objeto|50|3\nmal|otra|1\n"), "HOLA|objeto|50|3\r\n");
+        let gift = "GARCHOMP50|competitivo|445||50|1|17,250,36,446|100";
+        assert_eq!(clean_codes(gift), format!("{gift}\r\n"));
     }
 }

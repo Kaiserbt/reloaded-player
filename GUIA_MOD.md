@@ -1,6 +1,6 @@
 # Guía del mod de Reloaded Player
 
-Esta guía explica qué trae el mod (versión **v10.64**, incluida en **Reloaded Player v1.26.7**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
+Esta guía explica qué trae el mod (versión **v10.65**, incluida en **Reloaded Player v1.26.8**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
 
 Si buscas las teclas, mira [ATAJOS.md](ATAJOS.md). Si buscas cómo usar el programa, mira [GUIA_LAUNCHER.md](GUIA_LAUNCHER.md).
 
@@ -61,6 +61,10 @@ Al elegir un Pokémon de tu equipo puedes cambiarle:
 10. **Shiny solo visual**: cambia solo cómo se ve, sin cambiar sus datos.
 11. **Clonar**: crea una copia del Pokémon.
 12. **Borrar el Pokémon**: lo elimina de tu partida. No se puede deshacer.
+
+#### Marca «Generado artificialmente»
+
+Los Pokémon que generas, clonas o cambias desde F3 llevan la marca **Generado artificialmente** en su ficha. También la llevan las crías del mod y de la súper crianza, y los capturados en un combate salvaje forzado. Curar o mover un Pokémon no lo marca. La marca no se puede quitar desde el menú. Los regalos por código no la llevan mientras no los cambies.
 
 ### 2. PC y equipos
 

@@ -1,6 +1,6 @@
 # Modos de juego
 
-Guía de los modos de juego para el mod v10.64 y el launcher 1.26.7. Las reglas de cada modo se escribieron con el código del mod v10.53 y no se han vuelto a comprobar. Lo marcado con *(sin confirmar)* no está comprobado en el código.
+Guía de los modos de juego para el mod v10.65 y el launcher 1.26.8. Las reglas de cada modo se escribieron con el código del mod v10.53 y no se han vuelto a comprobar. Lo marcado con *(sin confirmar)* no está comprobado en el código.
 
 ## Cómo se activan
 
@@ -136,7 +136,7 @@ Después de elegir un preset puedes retocarlo antes de confirmar.
 ## Regalos por código
 
 - Los códigos activos se descargan al usar el launcher con internet.
-- Se reclaman en el juego con **F3 > Ajustes de juego > Regalos por código**.
+- Se reclaman en el juego con **F3 > Salvajes y eventos > Regalos por código**.
 - Cada código se canjea una vez por partida. Se muestran hasta 8 pendientes a la vez. *(sin confirmar)*
 - Pueden dar objetos o Pokémon. No entregan la Master Ball ni objetos clave, y un legendario solo si ya lo capturaste. *(sin confirmar)*
 - Para recibir un Pokémon, deja un hueco libre en el equipo.

@@ -1,2 +1,4 @@
-- Completar mochila: los Teralitos tienen su propia categoría y puedes elegir cuántos, de 1 a 999.
-- Corregido: antes iban con los Cristales Z y siempre se añadía 1, aunque pusieras otra cantidad.
+- Los Pokémon generados, clonados o cambiados desde F3 muestran «Generado artificialmente» en su ficha.
+- Los regalos por código no llevan esa marca. Ahora pueden ser Pokémon competitivos, con shiny, movimientos y habilidad elegidos.
+- Al recibir un regalo por código, la partida se guarda sola.
+- Los que ya habías generado con versiones anteriores no se marcan.
