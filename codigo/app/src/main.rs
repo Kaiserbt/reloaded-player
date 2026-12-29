@@ -73,6 +73,8 @@ enum Export {
 
 /// Versión de Reloaded Player, abajo a la derecha (súbela en cada entrega).
 const APP_VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+/// Lo nuevo de esta versión: se enseña una vez después de actualizar y va en la página de descargas.
+const NEWS: &str = include_str!("../novedades.txt");
 
 /// Versión del mod que va dentro, como se le muestra al jugador.
 fn mod_version() -> String {
@@ -145,6 +147,8 @@ struct App {
     tidy: bool,
     /// Cuándo volver a mirar si el juego sigue abierto.
     next_look: Option<std::time::Instant>,
+    /// La ventana de novedades está abierta.
+    news: bool,
 }
 
 impl App {
@@ -156,6 +160,11 @@ impl App {
             config.options.emulator = Default::default();
         }
         let selected = if config.games.is_empty() { None } else { Some(0) };
+        let news = config.has_news(APP_VERSION);
+        if !news {
+            // recién instalado: no hay nada que contar hasta la próxima versión
+            config.news_seen = APP_VERSION.into();
+        }
         let mut app = Self {
             config,
             author,
@@ -186,6 +195,7 @@ impl App {
             upgrades: Vec::new(),
             tidy: false,
             next_look: None,
+            news,
         };
         reglas::fetch_codes();
         app.refresh_saves();
@@ -1245,6 +1255,41 @@ impl App {
         }
     }
 
+    fn ui_news(&mut self, ctx: &egui::Context) {
+        // espera a que no haya otra ventana delante
+        if !self.news || self.confirm.is_some() || self.crash_log.is_some() || self.update.is_open() {
+            return
+        }
+        let mut close = false;
+        egui::Window::new(format!("Novedades de la {APP_VERSION}"))
+            .id(egui::Id::new("novedades"))
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+            .default_width(480.0)
+            .show(ctx, |ui| {
+                ui.label(egui::RichText::new(format!("Incluye el mod {}.", mod_version())).strong());
+                ui.add_space(4.0);
+                egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
+                    for line in NEWS.lines().filter(|l| !l.trim().is_empty()) {
+                        ui.horizontal_top(|ui| {
+                            ui.label("•");
+                            ui.add(egui::Label::new(line.trim_start_matches("- ")).wrap());
+                        });
+                    }
+                });
+                ui.add_space(8.0);
+                close = ui.button("Entendido").clicked();
+            });
+        if close {
+            self.news = false;
+            if self.config.news_seen != APP_VERSION {
+                self.config.news_seen = APP_VERSION.into();
+                self.save_config();
+            }
+        }
+    }
+
     fn ui_confirm(&mut self, ctx: &egui::Context) {
         let Some(confirm) = &self.confirm else { return };
         let (title, text) = match confirm {
@@ -1425,7 +1470,7 @@ impl eframe::App for App {
         });
 
         // mientras hay una confirmación abierta, el resto de la ventana no responde
-        let modal = self.confirm.is_some() || self.crash_log.is_some() || self.update.is_open();
+        let modal = self.confirm.is_some() || self.crash_log.is_some() || self.update.is_open() || self.news;
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.add_enabled_ui(!modal, |ui| match self.tab {
                 Tab::Library => self.ui_library(ui),
@@ -1452,6 +1497,7 @@ impl eframe::App for App {
         self.ui_confirm(ctx);
         self.ui_crash(ctx);
         self.ui_update(ctx);
+        self.ui_news(ctx);
     }
 }
 

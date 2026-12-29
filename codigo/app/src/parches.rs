@@ -33,10 +33,11 @@ pub struct Parche {
 }
 
 /// Los que lleva el launcher (los genera herramientas_mod/generar_parche.py).
-const PARCHES: [&str; 3] = [
-    include_str!("../parches/parche_10.58_a_10.61.json"),
-    include_str!("../parches/parche_10.59_a_10.61.json"),
-    include_str!("../parches/parche_10.60_a_10.61.json"),
+const PARCHES: [&str; 4] = [
+    include_str!("../parches/parche_10.58_a_10.62.json"),
+    include_str!("../parches/parche_10.59_a_10.62.json"),
+    include_str!("../parches/parche_10.60_a_10.62.json"),
+    include_str!("../parches/parche_10.61_a_10.62.json"),
 ];
 
 fn parches() -> &'static [Parche] {
@@ -329,14 +330,14 @@ mod tests {
 
     #[test]
     fn aplica_los_parches_y_guarda_la_base() {
-        for version in ["10.58", "10.59", "10.60"] {
+        for version in ["10.58", "10.59", "10.60", "10.61"] {
             let base = exe_of(version);
             let d = game(&format!("aplica_{version}"), &base);
             let copy = d.join("copia");
             assert_eq!(update_exe(&modpack::mod_exe(&d), parche(version), &copy, &write_file, no_complete), Ok(None));
             let out = read(&d);
-            assert_eq!(sha256(&out), "03b86a992b7d2c717b7417ca4cf33e332d665c56ed8fcb53b582297859acde03", "{version}");
-            assert!(out == exe_of("10.61") && std::fs::read(copy.join(modpack::MOD_FILE)).unwrap() == base);
+            assert_eq!(sha256(&out), "3007eb840855dd0318653b436d85c40504eb57ded8c55fcc0cb8bdc2dcc7f12e", "{version}");
+            assert!(out == exe_of("10.62") && std::fs::read(copy.join(modpack::MOD_FILE)).unwrap() == base);
             assert_eq!(files(&d), 2, "sin temporales");
             std::fs::remove_dir_all(&d).unwrap();
         }
@@ -393,7 +394,7 @@ mod tests {
 
     #[test]
     fn si_falla_el_parche_se_pone_el_exe_completo() {
-        let (base, full) = (exe_of("10.59"), exe_of("10.61"));
+        let (base, full) = (exe_of("10.59"), exe_of("10.62"));
         let d = game("respaldo", &base);
         let exe = modpack::mod_exe(&d);
         // un exe completo que no es el esperado tampoco se pone

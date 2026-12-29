@@ -3,6 +3,7 @@
   python compilar_todo.py emulador   compila los 3 gm8emulator.exe
   python compilar_todo.py launcher   compila los 3 launchers (llevan dentro el emulador)
   python compilar_todo.py            las dos cosas
+  Con w10-64, w7-64 o w7-32 además, solo ese Windows.
 
 Con COMPILAR_EN=<carpeta> se compila en <carpeta>/motor y <carpeta>/launcher (se reutilizan) en vez de en target.
 
@@ -89,9 +90,10 @@ def build_launcher(b):
 
 
 if __name__ == "__main__":
-    what = sys.argv[1:] or ["emulador", "launcher"]
+    builds = [b for b in BUILDS if b[0] in sys.argv[1:]] or BUILDS
+    what = [a for a in sys.argv[1:] if a in ("emulador", "launcher")] or ["emulador", "launcher"]
     for step, build in (("emulador", build_emulator), ("launcher", build_launcher)):
         if step in what:
             with ThreadPoolExecutor(3) as pool:
-                if any(pool.map(build, BUILDS)):
+                if any(pool.map(build, builds)):
                     sys.exit(1)

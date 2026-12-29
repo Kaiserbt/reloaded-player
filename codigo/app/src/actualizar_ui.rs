@@ -230,7 +230,7 @@ impl App {
                 }
             }
         }
-        let free = !self.update.is_open() && self.running.is_none() && self.installing.is_none() && self.upgrades.is_empty() && self.exporting.is_none() && self.confirm.is_none();
+        let free = !self.update.is_open() && self.running.is_none() && self.installing.is_none() && self.upgrades.is_empty() && self.exporting.is_none() && self.confirm.is_none() && !self.news;
         if self.update.pending && free && self.crash_log.is_none() {
             self.update.pending = false;
             let dirs = self.update_dirs();
@@ -336,6 +336,9 @@ impl App {
             if ui.add_enabled(!checking, egui::Button::new("Buscar actualizaciones")).clicked() {
                 self.update.check = Some((background(actualizar::check), true));
                 self.info("Buscando actualizaciones…");
+            }
+            if ui.button("Ver novedades").clicked() {
+                self.news = true;
             }
             ui.label(egui::RichText::new(format!("Tienes la {APP_VERSION}. También se busca al abrir el launcher.")).small().weak());
         });

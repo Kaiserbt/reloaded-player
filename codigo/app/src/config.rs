@@ -146,6 +146,8 @@ impl Options {
 pub struct Config {
     pub games: Vec<Game>,
     pub options: Options,
+    /// Última versión del launcher cuyas novedades ya se leyeron. Vacía: es de antes de la v1.26.5 o recién instalado.
+    pub news_seen: String,
 }
 
 /// Carpeta de datos de la app: junto al ejecutable.
@@ -168,6 +170,11 @@ fn config_path() -> PathBuf {
 }
 
 impl Config {
+    /// ¿Hay novedades por leer? Quien no tiene ningún juego acaba de instalar: para él todo es nuevo.
+    pub fn has_news(&self, version: &str) -> bool {
+        !self.games.is_empty() && self.news_seen != version
+    }
+
     pub fn load() -> Self {
         Self::parse(&std::fs::read_to_string(config_path()).unwrap_or_default())
     }
@@ -261,6 +268,18 @@ pub fn validate_import(exe: &Path) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn las_novedades_salen_una_vez_tras_actualizar() {
+        // una biblioteca de la 1.26.4 no tiene el campo
+        let mut c = Config::parse(r#"{"games":[{"name":"a","exe":"a.exe"}]}"#);
+        assert!(c.has_news("v1.26.5"));
+        c.news_seen = "v1.26.5".into();
+        let mut c = Config::parse(&serde_json::to_string(&c).unwrap());
+        assert!(!c.has_news("v1.26.5") && c.has_news("v1.26.6"));
+        c.games.clear();
+        assert!(!c.has_news("v1.26.6"));
+    }
 
     #[test]
     fn aspecto_clasico() {

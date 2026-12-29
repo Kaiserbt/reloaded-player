@@ -84,6 +84,7 @@ Son las teclas que vienen de fábrica en el juego. Las flechas mueven al persona
 | S | Dentro del cuaderno de guías: sigue una estela hacia el objetivo. Fuera del cuaderno: alterna la colonia entre súper raros, raros y desactivada |
 | J | Te teletransporta a una célula Z si hay una disponible en el mapa donde estás. Si no hay ninguna, no hace nada |
 | U | Activa o desactiva el modo que debilita a los Pokémon enemigos en cuanto salen. Pulsa U otra vez para desactivarlo |
+| F | Andando: activa o desactiva Atravesar paredes. Mientras está activo no se puede guardar |
 
 ## Notas
 

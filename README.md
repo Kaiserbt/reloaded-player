@@ -4,9 +4,16 @@ Launcher y mod para **Pokémon Reloaded 1.9.3.2**: abre el juego con un aspecto 
 
 Es un proyecto hecho por fans, gratuito y sin relación oficial con F3r, creador del juego original.
 
-## Novedades de la v1.26.4
+## Novedades de la v1.26.5
 
-Incluye el mod v10.61.
+Incluye el mod v10.62.
+
+- **Completar mochila** muestra los iconos de la categoría, cuántos objetos tienes y cuántos te faltan, antes de aceptar.
+- **Atravesar paredes** con la tecla **F** o en **Trucos y ayudas**. No se puede guardar mientras está activo.
+- El launcher muestra las novedades una vez después de actualizar. Puedes volver a leerlas en **Opciones**.
+- Si vienes de la v1.26.4, el launcher descarga solo lo que cambió.
+
+### De la v1.26.4
 
 - **Incubadora con sitio propio:** hasta 6 huevos que ya no ocupan lugar en tu equipo. Al nacer, eliges si el Pokémon va al equipo o al PC.
 - **Ficha de personaje y rival** nueva en el menú F3, con vista previa.
@@ -14,7 +21,6 @@ Incluye el mod v10.61.
 - Dinero y fichas del casino: ahora se pueden añadir y también quitar.
 - La súper crianza, la incubadora y los trucos se guardan solos al salir de su pantalla.
 - El mod también se puede abrir sin el launcher, con el aspecto clásico.
-- Desde la próxima versión, las actualizaciones descargan solo lo que cambió. Esta todavía se descarga completa.
 
 **Aviso:** si vuelves al mod v10.60 y guardas la partida, pierdes los huevos que tengas en la incubadora.
 
@@ -41,7 +47,7 @@ No uses el botón verde **Code > Download ZIP**: eso baja el código fuente, no 
 ### Qué trae ese archivo
 
 - El launcher, con el motor que abre el juego. No hay que instalar nada más.
-- El mod v10.61. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
+- El mod v10.62. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
 - Los 8 Pokémon nuevos, con sus sprites, versión shiny y sonidos.
 - Las 6 megapiedras nuevas y la tienda de Puntos de Batalla.
 - Los mapas del mapa en vivo.

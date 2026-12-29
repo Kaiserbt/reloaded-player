@@ -91,6 +91,16 @@ enum Side {
     None,
     Pokemon { sprite: i32, frame: i32, name: gml::String },
     Mode(Detail),
+    Stock(Stock),
+}
+
+/// "Completar mochila" (mods since v10.62): what is missing of the category that is chosen.
+#[derive(Clone)]
+struct Stock {
+    name: gml::String,
+    items: Vec<i32>,
+    total: i32,
+    missing: i32,
 }
 
 #[derive(Clone)]
@@ -139,6 +149,7 @@ struct Words {
 struct Page {
     words: Vec<Words>,
     icons: Vec<[Value; 6]>,
+    items: Vec<[Value; 4]>,
     sprites: Vec<(i32, i32, f64, f64, f64, f64)>,
     crosses: Vec<(f64, f64)>,
     clicks: Vec<(i32, i32, Area)>,
@@ -406,7 +417,23 @@ impl Game {
         };
 
         let pokemon = self.number(b"mf_p", 0);
-        let side = if modes {
+        let stock = !modes && self.number(b"mf_b", 0) == 1;
+        let side = if stock {
+            // the category is the one of the first row, or a fixed one while the amount is asked
+            let at = match self.number(b"mf_bs", 0) {
+                n if n >= 0 => n,
+                _ => self.number(b"mf_v", 1).max(0),
+            };
+            Side::Stock(Stock {
+                name: self.shown(b"mf_bo", 0).as_ref().split(|b| *b == b'|').nth(at as usize).unwrap_or(b"").into(),
+                items: String::from_utf8_lossy(self.shown(b"mf_bi", at).as_ref())
+                    .split('|')
+                    .filter_map(|n| n.parse().ok())
+                    .collect(),
+                total: self.number(b"mf_bt", at as u32),
+                missing: self.number(b"mf_bf", at as u32),
+            })
+        } else if modes {
             let pictures: Vec<i32> = String::from_utf8_lossy(self.shown(b"mf_dp", chosen).as_ref())
                 .split('|')
                 .filter_map(|n| n.parse().ok())
@@ -450,7 +477,7 @@ impl Game {
 
         let section = self.number(b"mod_sw", 0);
         let narrow = self.view_corner().2 < 270.0;
-        let sections = (section > 0 && !modes && pokemon <= 0 && !narrow).then(|| {
+        let sections = (section > 0 && !modes && !stock && pokemon <= 0 && !narrow).then(|| {
             let items: Vec<Item> = (1..=self.number(b"mod_sn", 0))
                 .map(|s| Item { text: self.shown(b"mod_st", s), kind: Kind::Plain, click: None })
                 .collect();
@@ -490,7 +517,7 @@ impl Game {
             Side::None => 0.0,
             Side::Pokemon { .. } => (inner * 0.3).min(96.0).floor(),
             Side::Mode(ref detail) if detail.chars => (inner * 0.44).min(150.0).floor(),
-            Side::Mode(_) => (inner * 0.34).min(128.0).floor(),
+            Side::Mode(_) | Side::Stock(_) => (inner * 0.34).min(128.0).floor(),
         };
         let sections_w = match &window.sections {
             Some(column) if window.list.is_some() => {
@@ -566,6 +593,7 @@ impl Game {
                 page.say(side.x + side.w / 2.0, side.y + side.h - line_h / 2.0 - 3.0, name, SIZE, WORDS, Halign::Middle);
             },
             Side::Mode(detail) => self.panel_detail(&mut page, detail, side, row_h),
+            Side::Stock(stock) => self.panel_stock(&mut page, stock, side, row_h),
         }
         let mut at = footer.y + 2.5 + line_h / 2.0;
         for (i, line) in about.into_iter().enumerate() {
@@ -594,6 +622,9 @@ impl Game {
         }
         for icon in std::mem::take(&mut page.icons) {
             self.call(context, POKEMON_ICON, &icon)?;
+        }
+        for icon in std::mem::take(&mut page.items) {
+            self.call(context, ITEM_ICON, &icon)?;
         }
         for (cx, cy) in std::mem::take(&mut page.crosses) {
             self.mode_stroke((cx - 8.0, cy - 8.0), (cx + 8.0, cy + 8.0), 2.2, rgb(255, 84, 100));
@@ -710,6 +741,35 @@ impl Game {
             let share = track.h / total as f64;
             self.box_shape(track.x, track.y + share * first as f64, track.w, share * fit as f64, 1.0, LINE);
         }
+    }
+
+    /// The category of "Completar mochila": some of its items, how many the player has and how many are missing.
+    fn panel_stock(&mut self, page: &mut Page, stock: &Stock, area: Area, row_h: f64) {
+        self.box_shape(area.x, area.y, area.w, area.h, 5.0, PANEL_BACK);
+        let middle = area.x + area.w / 2.0;
+        let width = area.w - 8.0;
+        let (name, _) = self.panel_cut(&stock.name, width, SIZE);
+        page.say(middle, area.y + 3.0 + row_h / 2.0, name, SIZE, TITLE, Halign::Middle);
+        self.box_shape(area.x + 6.0, area.y + row_h + 5.0, area.w - 12.0, 0.8, 0.0, LINE);
+        let mut y = area.y + row_h + 11.0;
+        for (at, item) in stock.items.iter().enumerate() {
+            let place = middle + 26.0 * (at as f64 - (stock.items.len() as f64 - 1.0) / 2.0);
+            self.box_shape(place - 11.0, y, 22.0, 22.0, 4.0, ROW);
+            page.items.push([(*item).into(), place.round().into(), (y + 11.0).round().into(), 1.into()]);
+        }
+        y += 28.0;
+        let have = (stock.total - stock.missing).max(0);
+        self.egg_bar(area.x + 10.0, y, area.w - 20.0, 7.0, have * 100 / stock.total.max(1));
+        y += 10.0 + row_h / 2.0;
+        let count = self.panel_words(&format!("Tienes {} de {}", have, stock.total));
+        page.say(middle, y, count, SIZE, WORDS, Halign::Middle);
+        let (text, tone) = match stock.missing {
+            n if n <= 0 => ("Completa".to_string(), ON),
+            1 => ("Falta 1".to_string(), ACCENT),
+            n => (format!("Faltan {}", n), ACCENT),
+        };
+        let text = self.panel_words(&text);
+        page.say(middle, y + row_h, text, SIZE, tone, Halign::Middle);
     }
 
     /// What the chosen row of "Modos de juego" is.

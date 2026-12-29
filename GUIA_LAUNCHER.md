@@ -119,6 +119,8 @@ Al abrir el launcher busca en la página de descargas si hay algo nuevo y te lo 
 
 Desde la v1.26.4, el launcher descarga solo las partes que cambiaron de cada actualización. Comprueba el resultado y, si algo no encaja, descarga la versión completa.
 
+La primera vez que lo abres después de actualizar, una ventana muestra las novedades. Para volver a leerlas, usa **Ver novedades** en **Opciones**.
+
 El mod nuevo reemplaza al anterior. El mod anterior se guarda en `ReloadedPlayer_datos\copias_contenido`.
 
 Si tu juego tiene el mod v10.58, v10.59 o v10.60, el launcher solo cambia las partes del mod que son distintas, al abrirse o al pulsar **Jugar**, con el juego cerrado. Comprueba el resultado antes de usarlo. Si algo falla, pone el mod completo que lleva dentro y te avisa; si tampoco puede, tu mod queda como estaba.

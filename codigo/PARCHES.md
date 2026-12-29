@@ -16,8 +16,8 @@ Un JSON en `app\parches\parche_<base>_a_<destino>.json`, empotrado en el launche
 
 - El exe de GameMaker 8 lleva los assets cifrados. El parche descifra, cambia los bloques zlib de los scripts indicados (índices en orden ascendente) y vuelve a cifrar.
 - Solo cambia scripts del exe del mod. Nunca toca `data\`, partidas ni configuración.
-- Bases válidas hoy: 10.58, 10.59 y 10.60. Destino: 10.61.
-- Huella final del exe 10.61: SHA-256 `03b86a992b7d2c717b7417ca4cf33e332d665c56ed8fcb53b582297859acde03` (22875254 bytes).
+- Bases válidas hoy: 10.58, 10.59, 10.60 y 10.61. Destino: 10.62.
+- Huella final del exe 10.62: SHA-256 `3007eb840855dd0318653b436d85c40504eb57ded8c55fcc0cb8bdc2dcc7f12e` (22876126 bytes).
 
 ## Qué hace el launcher
 
@@ -29,7 +29,7 @@ Al jugar (y también al actualizar solo al abrir o al importar) con un exe del m
 4. Escribe `Pokemon Reloaded Mod.exe.parche.tmp` junto al exe, lo relee y lo renombra sobre el exe.
 5. Si algo falla: borra el temporal, pone el exe completo que lleva el launcher (solo si es exactamente el de destino) y avisa. No necesita internet. Si tampoco se puede escribir, avisa y el exe queda como estaba; Jugar abre el exe anterior.
 
-Un archivo que no coincide con ninguna base no se parchea ni se reemplaza solo. La biblioteca avisa y ofrece "Poner la 10.61 completa": pide confirmación y antes copia el exe en `copias_contenido`.
+Un archivo que no coincide con ninguna base no se parchea ni se reemplaza solo. La biblioteca avisa y ofrece "Poner la 10.62 completa": pide confirmación y antes copia el exe en `copias_contenido`.
 
 Si una versión solo cambia el exe del mod, el número de contenido (`CONTENT_VERSION` y `content.version` de `actualizacion.json`) no sube: el launcher nuevo trae el exe y lo aplica él mismo.
 
@@ -38,7 +38,7 @@ Si una versión solo cambia el exe del mod, el número de contenido (`CONTENT_VE
 Desde `herramientas_mod` (solo lee los exe; no sobrescribe un parche que ya exista):
 
 ```
-python generar_parche.py <base.exe> 10.60 <nuevo.exe> 10.61
+python generar_parche.py <base.exe> 10.61 <nuevo.exe> 10.62
 ```
 
 Se niega si cambia la cabecera, la cola, el número de scripts o cualquier cosa fuera de los scripts.

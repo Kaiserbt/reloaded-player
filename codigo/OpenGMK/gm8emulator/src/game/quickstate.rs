@@ -337,6 +337,10 @@ impl Game {
 
     fn quickstate_save(&mut self, slot: u8) {
         let Some(dir) = self.state_dir.clone() else { return };
+        // walking through walls (the mod's F key): like the game's own saves, it has to be turned off first
+        if self.mod_global(b"noclipcheat").map_or(false, |v| v.round() != 0) {
+            return self.show_toast("No se pudo guardar: desactiva Atravesar paredes (tecla F)")
+        }
         if let Err(e) = std::fs::create_dir_all(&dir) {
             eprintln!("Quick state: could not create {}: {}", dir.display(), e);
             return self.show_toast("No se pudo guardar el estado")

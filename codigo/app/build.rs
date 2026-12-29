@@ -5,7 +5,7 @@ use std::path::Path;
 
 /// Carpeta de donde se toman los archivos del mod al compilar.
 const SOURCE: &str = "../Pokemon Reloaded 1.9.3.2";
-const MOD_EXE: &str = "Proyecto Reloaded 1.9.3.2 (mod v10.61 Pokemon).exe";
+const MOD_EXE: &str = "Proyecto Reloaded 1.9.3.2 (mod v10.62 Pokemon).exe";
 /// Carpeta del exe del mod (el resto del paquete sale de SOURCE).
 const MOD_DIR: &str = "../../mod";
 /// Nombre con el que se instala: siempre el mismo (MOD_FILE en src/modpack.rs).
