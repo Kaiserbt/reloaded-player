@@ -1,2 +1,2 @@
-- Completar mochila: la categoría y la cantidad se eligen en la misma ventana, también para DT, MT y Poké Balls.
-- La cantidad empieza en 1. Antes empezaba en 200 en casi todas las categorías.
+- Completar mochila: los Teralitos tienen su propia categoría y puedes elegir cuántos, de 1 a 999.
+- Corregido: antes iban con los Cristales Z y siempre se añadía 1, aunque pusieras otra cantidad.

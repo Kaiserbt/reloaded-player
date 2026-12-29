@@ -1,6 +1,6 @@
 # Guía del mod de Reloaded Player
 
-Esta guía explica qué trae el mod (versión **v10.63**, incluida en **Reloaded Player v1.26.6**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
+Esta guía explica qué trae el mod (versión **v10.64**, incluida en **Reloaded Player v1.26.7**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
 
 Si buscas las teclas, mira [ATAJOS.md](ATAJOS.md). Si buscas cómo usar el programa, mira [GUIA_LAUNCHER.md](GUIA_LAUNCHER.md).
 
@@ -90,7 +90,7 @@ Ninguna de estas dos opciones usa datos de Showdown: funcionan con los Pokémon 
 4. **Unir pilas repetidas**: junta los objetos repetidos en una sola pila.
 5. **Vaciar un bolsillo**: deja vacío un bolsillo de la mochila.
 6. **DT infinitas: Sí o No**: con *Sí*, las Directrices Técnicas no se gastan al usarlas. No añade DT a la mochila.
-7. **Completar mochila por categoría**: añade todos los objetos de una categoría (DT, MT, Poké Balls, bayas y otras). Antes de aceptar ves cuántos tienes y cuántos te faltan. Eliges cuántos de cada uno, de 1 a 999. No quita lo que ya tienes, y los objetos clave y las MO no están incluidos.
+7. **Completar mochila por categoría**: añade todos los objetos de una categoría (DT, MT, Poké Balls, bayas y otras). Antes de aceptar ves cuántos tienes y cuántos te faltan. Eliges cuántos de cada uno, de 1 a 999; los Cristales Z son siempre 1 y los Teralitos tienen su propia categoría. No quita lo que ya tienes, y los objetos clave y las MO no están incluidos.
 
 La mochila admite hasta 900 objetos, 200 objetos clave, 80 Poké Balls y 150 bayas.
 
