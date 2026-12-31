@@ -252,9 +252,9 @@ impl Online {
     fn host(mod_version: String) -> std::io::Result<Self> {
         let mut last = None;
         let everywhere = Ipv4Addr::UNSPECIFIED;
-        // the tests without a window don't open anything to the network
+        // the tests without a window don't open anything to the network, except with OCULTA=red (to play with a real phone)
         #[cfg(feature = "fotos")]
-        let everywhere = if std::env::var_os("OCULTA").is_some() { Ipv4Addr::LOCALHOST } else { everywhere };
+        let everywhere = if std::env::var("OCULTA").is_ok_and(|v| v != "red") { Ipv4Addr::LOCALHOST } else { everywhere };
         for port in codigo::PUERTO..codigo::PUERTO + codigo::PUERTOS {
             match Servidor::abrir((everywhere, port), Opciones::sin_guardar()) {
                 Ok(server) => {

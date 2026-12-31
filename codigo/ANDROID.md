@@ -7,7 +7,7 @@ El mismo motor que en PC (`OpenGMK/gm8emulator`) dentro de una app pequeña (`an
 - `android/java/…/Inicio.java`: pantalla de inicio. Pide la copia del juego la primera vez y busca versiones nuevas.
   Desde ella se cambian los controles (`Editor.java`), la portada y los ajustes (`Ajustes.java`).
 - `Juego.java`: la pantalla del juego, en su propio proceso. Mientras está abierta no deja dormir el wifi. El botón «atrás» deja cambiar los controles o cerrar.
-- `Controles.java`: stick o cruceta, botones y teclado del celular; tocar en otro sitio es usar el ratón. El teclado se abre solo cuando el juego lee texto (`Motor.escribiendo`), con una tira arriba que enseña lo escrito y los botones «Pegar» y «Aceptar». Lo que el juego copia va al portapapeles (`Motor.copiado`).
+- `Controles.java`: stick o cruceta (8 direcciones al caminar o pelear y 4 en los menús: `Motor.camina`, que mira si el juego lee las flechas con `keyboard_check_direct`), botones y teclado del celular; tocar en otro sitio es usar el ratón. El teclado se abre solo cuando el juego lee texto (`Motor.escribiendo`), con una tira arriba que enseña lo escrito y los botones «Pegar» y «Aceptar». Lo que el juego copia va al portapapeles (`Motor.copiado`).
 - `BarraEdicion.java`: mover, cambiar el tamaño, agregar y quitar botones, dejarlos pulsados o dentro de «Más». Se guarda en `controles.json` (`Disposicion.java`); los botones que se pueden agregar están en `Boton.java`.
 - `arte.py`: saca del mod el logo y el icono al armar la app. No van en el repositorio. Necesita Pillow. Las portadas son fondos de combate de la copia del jugador.
 - `Paquete.java`: la app no lleva el juego. El jugador elige una vez el ZIP original (el de 32 bits, 208 MB) o la carpeta de su juego; se guarda su exe (`base.exe`) y encima se pone el mod con un parche (`assets/parches`, el mismo formato que en PC; `parche/` reutiliza `app/src/diferencias.rs`). Con cada versión se vuelve a partir de `base.exe`, así que basta el parche desde el original. Nunca pisa un archivo de `data/partidas`. Una copia a la que le falten archivos no se acepta (`original.json`: cuántos trae cada carpeta del original).
@@ -60,7 +60,8 @@ con el código, verse en el mapa, reconectarse y pelear juntos. El anfitrión de
 
 - Música MIDI (en Android queda muda; el resto del sonido funciona).
 - El mapa en vivo no va incluido.
-- En el celular de Alexander (30-12-2026) la versión 0.1 abrió y se conectó con su PC. Falta que diga cómo van el sonido y la velocidad, y probar la 0.2.
+- En un celular real (30-12-2026) la versión 0.1 abrió y se conectó con un PC. Falta comprobar el sonido. Con la 0.3 (31-12-2026) iban bien el inicio, los controles y el juego; no podía unirse a los combates ni usar las flechas en los menús (arreglado en la 0.4; la 0.5 suma las diagonales).
+- La 0.5 se probó en un celular real con Android 16 el 31-12-2026, contra el PC por wifi: diagonales, flechas en los menús, teclado para el código, unir la historia, combate juntos con experiencia, intercambio y combate entre jugadores. Velocidad en combate: unos 81 cuadros por segundo, el peor intervalo de 25 ms. De ahí salen los arreglos de la 0.6 (`42_ocupado.py` y `typing_starts`/`waiting` en `android_main.rs`), probados en el PC y en el celular simulado, todavía no en uno real.
 - Conexión directa por internet desde el celular, sin probar.
 - Códigos de regalo (`data/regalos.txt`, que en PC descarga el launcher).
 - Google pide desde el 30-9-2026 que las app de fuera de su tienda sean de un desarrollador registrado en Brasil, Indonesia, Singapur y Tailandia, y en 2027 en todo el mundo. Sin registro se instalan con más pasos. Hay cuentas gratuitas de distribución limitada: https://developer.android.com/developer-verification/guides

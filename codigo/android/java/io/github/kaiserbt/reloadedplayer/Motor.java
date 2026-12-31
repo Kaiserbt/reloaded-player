@@ -32,6 +32,9 @@ final class Motor {
     /** Lo que se está escribiendo en el juego, o null si ahora no pide texto. */
     static native String escribiendo();
 
+    /** Si ahora se camina o se pelea: ahí el juego admite dos flechas a la vez. */
+    static native boolean camina();
+
     /** Lo que el juego acaba de copiar, una sola vez, o null. */
     static native String copiado();
 

@@ -7446,6 +7446,10 @@ impl Game {
 
     pub fn keyboard_check_direct(&self, args: &[Value]) -> gml::Result<Value> {
         let key = expect_args!(args, [int])?;
+        #[cfg(target_os = "android")]
+        if (0x25..=0x28).contains(&key) {
+            crate::android_main::walking();
+        }
         match u8::try_from(key) {
             Ok(vk) => Ok(self.input.keyboard_check_direct(vk).into()),
             _ => Ok(gml::FALSE.into()),
@@ -7619,6 +7623,8 @@ impl Game {
         self.hold_taps = true;
         self.process_window_events();
         self.hold_taps = false;
+        #[cfg(target_os = "android")]
+        crate::android_main::waiting(&self.keyboard_string);
         Ok(Default::default())
     }
 

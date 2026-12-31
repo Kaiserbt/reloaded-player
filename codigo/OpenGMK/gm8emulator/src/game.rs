@@ -262,6 +262,8 @@ pub struct Game {
     /// Reloaded Player: last mouse position in real window pixels, to recompute the game position
     /// when the game's resolution changes (e.g. going from a x2 room to a normal one).
     pub last_window_mouse: Option<(i32, i32)>,
+    /// Where that window position was in the game the last time it was worked out.
+    pub last_game_mouse: (i32, i32),
     /// Reloaded Player: id of the mod's `global.mod_cz_act` (camera x2 active), looked up once.
     pub cz_act_field: std::cell::OnceCell<Option<usize>>,
     pub state_request: Option<quickstate::StateRequest>,
@@ -1469,6 +1471,7 @@ impl Game {
             keyboard_string: Vec::new(),
             keyboard_lastchar: Vec::new(),
             last_window_mouse: None,
+            last_game_mouse: (0, 0),
             cz_act_field: std::cell::OnceCell::new(),
             state_request: None,
             state_confirm: None,
@@ -2386,6 +2389,7 @@ impl Game {
                             if let (Ok(x), Ok(y)) = (i32::try_from(x), i32::try_from(y)) {
                                 self.last_window_mouse = Some((x, y));
                                 let pos = self.window_to_game_coords(x, y);
+                                self.last_game_mouse = pos;
                                 self.input.mouse_move_to(pos);
                             }
                         },
@@ -2444,10 +2448,12 @@ impl Game {
                 }
                 self.input.flush_synthetic_keys();
                 self.livemap_apply_teleport();
-                // the game's resolution may have changed without the mouse moving
+                // the game's resolution may have changed without the mouse moving; while it has not, the
+                // mouse stays where the game put it (menus move it away when the arrows are used)
                 if let Some((x, y)) = self.last_window_mouse {
                     let pos = self.window_to_game_coords(x, y);
-                    if pos != (self.input.mouse_x(), self.input.mouse_y()) {
+                    if pos != self.last_game_mouse {
+                        self.last_game_mouse = pos;
                         self.input.mouse_move_to(pos);
                     }
                 }

@@ -1563,6 +1563,8 @@ impl Game {
                 };
                 s.truncate(1024);
                 self.keyboard_string = s;
+                #[cfg(target_os = "android")]
+                crate::android_main::typing_starts();
             },
             InstanceVariable::CursorSprite => self.cursor_sprite = value.round(),
             InstanceVariable::ShowScore => {

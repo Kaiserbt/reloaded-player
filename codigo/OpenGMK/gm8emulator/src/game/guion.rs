@@ -105,7 +105,13 @@ impl Game {
                 // `clic x y`: left click at that point of the window
                 "clic" => {
                     let (x, y) = arg.split_once(' ').unwrap();
-                    self.input.mouse_move_to((x.parse().unwrap(), y.parse().unwrap()));
+                    let (x, y): (i32, i32) = (x.parse().unwrap(), y.parse().unwrap());
+                    self.input.mouse_move_to((x, y));
+                    // as when the mouse of the person stays there
+                    let (w, h) = self.window_inner_size;
+                    let at = (x * w as i32 / self.unscaled_width as i32, y * h as i32 / self.unscaled_height as i32);
+                    self.last_window_mouse = Some(at);
+                    self.last_game_mouse = self.window_to_game_coords(at.0, at.1);
                     self.input.mouse_press(1, true);
                     script.release.push((now + 3, 0));
                 },

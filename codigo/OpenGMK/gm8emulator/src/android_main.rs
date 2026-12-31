@@ -261,12 +261,31 @@ pub extern "system" fn Java_io_github_kaiserbt_reloadedplayer_Motor_toque(_: JNI
 
 /// When the game last read the typed text, and what it was: the app shows the phone's keyboard while it keeps reading it.
 static TYPING: Mutex<Option<(Instant, String)>> = Mutex::new(None);
+/// When the game last asked for an arrow key the way it does to walk and to fight. Its menus ask in another way.
+static WALKING: Mutex<Option<Instant>> = Mutex::new(None);
+/// When the game last put a text to edit, or went on waiting for its next key.
+static TEXT_SET: Mutex<Option<Instant>> = Mutex::new(None);
 /// Text that the game copied, until the app takes it to the phone's clipboard.
 static COPIED: Mutex<Option<String>> = Mutex::new(None);
 
 pub fn typing(text: &[u8]) {
     // the game's text is Latin-1, as far as names go
     *TYPING.lock().unwrap() = Some((Instant::now(), text.iter().map(|b| char::from(*b)).collect()));
+}
+
+/// The game puts the text to edit back and then waits for a key without reading it: a wait that starts right after counts
+/// as typing for as long as it lasts.
+pub fn typing_starts() {
+    *TEXT_SET.lock().unwrap() = Some(Instant::now());
+}
+
+/// Every time around in the game's own loops that wait for a key.
+pub fn waiting(text: &[u8]) {
+    let mut set = TEXT_SET.lock().unwrap();
+    if set.map_or(false, |when| when.elapsed() < Duration::from_millis(200)) {
+        *set = Some(Instant::now());
+        typing(text);
+    }
 }
 
 pub fn copy(text: String) {
@@ -278,6 +297,16 @@ pub fn copy(text: String) {
 pub extern "system" fn Java_io_github_kaiserbt_reloadedplayer_Motor_escribiendo(env: JNIEnv, _: JClass) -> jstring {
     let text = TYPING.lock().unwrap().clone().filter(|(when, _)| when.elapsed() < Duration::from_millis(400));
     to_java(&env, text.map(|t| t.1))
+}
+
+pub fn walking() {
+    *WALKING.lock().unwrap() = Some(Instant::now());
+}
+
+/// Whether the game is taking arrows to move: only then two at once make sense.
+#[no_mangle]
+pub extern "system" fn Java_io_github_kaiserbt_reloadedplayer_Motor_camina(_: JNIEnv, _: JClass) -> jboolean {
+    WALKING.lock().unwrap().map_or(false, |when| when.elapsed() < Duration::from_millis(250)).into()
 }
 
 /// What the game has just copied, or null.

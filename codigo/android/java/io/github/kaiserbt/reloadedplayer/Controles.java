@@ -43,7 +43,10 @@ final class Controles extends View {
     private final Path flecha = new Path();
     /** Un centésimo del alto, en píxeles. */
     private float u = 1;
-    private int dedoCruceta = -1, direccion, dedoRaton = -1;
+    private int dedoCruceta = -1, dedoRaton = -1;
+    /** Las flechas pulsadas, un bit cada una (flechas). */
+    private int direccion;
+    private float dedoX, dedoY;
     /** Dónde está la palanca del stick, de -1 a 1. */
     private float px, py;
     private boolean extras;
@@ -121,7 +124,7 @@ final class Controles extends View {
             flecha.lineTo(cx - cr * base, cy + cr * alto);
             flecha.close();
             pintura.setStyle(Paint.Style.FILL);
-            pintura.setColor(tono(0xFFFFFFFF, direccion == 0x25 + i ? 1.4f : 0.8f));
+            pintura.setColor(tono(0xFFFFFFFF, (direccion >> i & 1) != 0 ? 1.4f : 0.8f));
             c.drawPath(flecha, pintura);
             c.restore();
         }
@@ -308,6 +311,8 @@ final class Controles extends View {
     }
 
     private void apuntar(float x, float y) {
+        dedoX = x;
+        dedoY = y;
         float h = (x - enX(d.x, d.r)) / (d.r * u), v = (y - enY(d.y, d.r)) / (d.r * u), n = (float) Math.hypot(h, v);
         px = h / Math.max(1, n);
         py = v / Math.max(1, n);
@@ -315,25 +320,51 @@ final class Controles extends View {
             girar(0);
             return;
         }
-        // en diagonal sigue la que llevaba, para que no salte de una a otra
-        boolean iba = direccion == 0x25 || direccion == 0x27;
-        float favor = direccion == 0 ? 1 : iba ? 1.25f : 0.8f;
-        if (Math.abs(h) * favor > Math.abs(v)) {
-            girar(h < 0 ? 0x25 : 0x27);
-        } else {
-            girar(v < 0 ? 0x26 : 0x28);
+        // al caminar o pelear, 8 direcciones; en los menús 4, para que un dedo torcido no elija ni vuelva atrás
+        boolean ocho = Motor.camina();
+        double paso = ocho ? 45 : 90, angulo = Math.toDegrees(Math.atan2(v, h));
+        int nueva = 0;
+        double cerca = 360;
+        for (int i = 0; i < 360 / paso; i++) {
+            double lejos = Math.abs(Math.IEEEremainder(angulo - i * paso, 360));
+            int flechas = flechas((int) (i * paso));
+            // sigue la que llevaba un poco más, para que no salte de una a otra
+            if (flechas == direccion) {
+                lejos -= 12;
+            }
+            if (lejos < cerca) {
+                cerca = lejos;
+                nueva = flechas;
+            }
         }
+        girar(nueva);
+    }
+
+    /** Las flechas de ese ángulo (0 es la derecha, 90 abajo): el bit 0 es la izquierda, y siguen arriba, derecha y abajo. */
+    private static int flechas(int angulo) {
+        int r = 0;
+        if (angulo > 90 && angulo < 270) {
+            r |= 1;
+        }
+        if (angulo > 180) {
+            r |= 2;
+        }
+        if (angulo < 90 || angulo > 270) {
+            r |= 4;
+        }
+        if (angulo > 0 && angulo < 180) {
+            r |= 8;
+        }
+        return r;
     }
 
     private void girar(int nueva) {
-        if (nueva == direccion) {
-            return;
-        }
-        if (direccion != 0) {
-            Motor.tecla(direccion, false);
-        }
-        if (nueva != 0) {
-            Motor.tecla(nueva, true);
+        for (int si = 0; si < 2; si++) {
+            for (int i = 0; i < 4; i++) {
+                if (((nueva ^ direccion) >> i & 1) != 0 && (nueva >> i & 1) == si) {
+                    Motor.tecla(0x25 + i, si == 1);
+                }
+            }
         }
         direccion = nueva;
     }
@@ -463,6 +494,10 @@ final class Controles extends View {
             if (copia != null && !copia.isEmpty()) {
                 portapapeles().setPrimaryClip(ClipData.newPlainText("código", copia));
                 Toast.makeText(getContext(), "Copiado: " + copia, Toast.LENGTH_SHORT).show();
+            }
+            if (dedoCruceta >= 0) {
+                // puede haberse abierto un menú con el dedo puesto
+                apuntar(dedoX, dedoY);
             }
             String ahora = Motor.escribiendo();
             if (ahora == null ? escrito != null : !ahora.equals(escrito)) {
