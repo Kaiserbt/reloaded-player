@@ -62,10 +62,6 @@ Al elegir un Pokémon de tu equipo puedes cambiarle:
 11. **Clonar**: crea una copia del Pokémon.
 12. **Borrar el Pokémon**: lo elimina de tu partida. No se puede deshacer.
 
-#### Marca «Generado artificialmente»
-
-Los Pokémon que generas, clonas o cambias desde F3 llevan la marca **Generado artificialmente** en su ficha. También la llevan las crías del mod y de la súper crianza, y los capturados en un combate salvaje forzado. Curar o mover un Pokémon no lo marca. La marca no se puede quitar desde el menú. Los regalos por código no la llevan mientras no los cambies.
-
 ### 2. PC y equipos
 
 1. **Abrir el PC (cajas y objetos)**: abre el PC con sus cajas.

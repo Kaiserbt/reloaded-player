@@ -8,8 +8,7 @@ Es un proyecto hecho por fans, gratuito y sin relación oficial con F3r, creador
 
 Incluye el mod v10.65.
 
-- **Marca «Generado artificialmente»:** aparece en la ficha de los Pokémon que generas, clonas o cambias desde F3, de las crías del mod y de los salvajes forzados que capturas. Los que ya tenías no se marcan.
-- **Regalos por código:** no llevan la marca y ahora pueden ser Pokémon competitivos, con shiny, movimientos y habilidad elegidos. Al recibir uno, la partida se guarda sola.
+- **Regalos por código:** ahora pueden ser Pokémon competitivos, con shiny, movimientos y habilidad elegidos. Al recibir uno, la partida se guarda sola.
 
 ### De la v1.26.7
 
