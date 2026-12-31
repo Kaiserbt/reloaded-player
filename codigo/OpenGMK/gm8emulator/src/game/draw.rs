@@ -116,6 +116,12 @@ impl Game {
     /// Draws all instances, tiles and backgrounds to the screen, taking all active views into account.
     /// Note that this function runs GML code associated with object draw events, so its usage must match GameMaker 8.
     pub fn draw(&mut self) -> gml::Result<()> {
+        let result = self.draw_frame();
+        self.online_capture();
+        result
+    }
+
+    fn draw_frame(&mut self) -> gml::Result<()> {
         let smooth = self.smooth && !self.fast_forward && self.room.speed <= 40;
         if !smooth && !self.renderer.sharp() {
             self.renderer.smooth_reset();

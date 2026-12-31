@@ -7,6 +7,11 @@ edition = "2021"
 rust-version = "1.77"
 default-run = "gm8emulator"
 
+# the Android app builds this same library as a .so (cargo rustc --lib --crate-type cdylib)
+[lib]
+name = "gm8emulator"
+path = "src/lib.rs"
+
 [build-dependencies]
 gl_generator = "0.14"
 
@@ -38,6 +43,7 @@ phf = { version = "0.13", features = ["macros"] }
 ramen = { git = "https://github.com/viriuwu/ramen", features = ["input", "parking-lot"] }
 rect_packer = "0.2"
 rmp3 = { version = "0.3", features = ["float"] }
+rp-online = { path = "../online" }
 rust-ini = "0.21"
 serde = { version = "1.0", features = ["derive", "rc"] }
 serde_with = { version = "3.16.1", features = ["alloc", "macros"], default-features = false }
@@ -49,3 +55,7 @@ libffi = "3.1.0"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.21", default-features = false }
+rp-parche = { path = "../../android/parche" }

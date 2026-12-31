@@ -1195,7 +1195,11 @@ impl Game {
             InstanceVariable::KeyboardKey => Ok(f64::from(self.input.keyboard_key()).into()),
             InstanceVariable::KeyboardLastkey => Ok(f64::from(self.input.keyboard_lastkey()).into()),
             InstanceVariable::KeyboardLastchar => Ok(self.keyboard_lastchar.clone().into()),
-            InstanceVariable::KeyboardString => Ok(self.keyboard_string.clone().into()),
+            InstanceVariable::KeyboardString => {
+                #[cfg(target_os = "android")]
+                crate::android_main::typing(&self.keyboard_string);
+                Ok(self.keyboard_string.clone().into())
+            },
             InstanceVariable::CursorSprite => Ok(self.cursor_sprite.into()),
             InstanceVariable::ShowScore => Ok(self.score_capt_d.into()),
             InstanceVariable::ShowLives => Ok(self.lives_capt_d.into()),

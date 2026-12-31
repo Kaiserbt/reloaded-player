@@ -367,7 +367,10 @@ impl Game {
         let chosen = self.value(this, b"SEL");
         for i in 0..5 {
             let text = self.own_text(this, format!("text_op{}", i + 1).as_bytes());
-            self.start_button(73.5 + 18.0 * f64::from(i), 16.0, text, chosen == i);
+            // the multiplayer leaves some without text
+            if !text.as_ref().is_empty() {
+                self.start_button(73.5 + 18.0 * f64::from(i), 16.0, text, chosen == i);
+            }
         }
     }
 

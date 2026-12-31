@@ -496,6 +496,7 @@ impl App {
         let pad: Vec<String> = self.config.options.gamepad.iter().map(|k| k.to_string()).collect();
         cmd.arg("--gamepad").arg(pad.join(","));
         cmd.arg("--state-dir").arg(saves::states_dir(&game));
+        cmd.arg("--online-account").arg(config::data_dir().join("online").join("cuenta.bin"));
         // los mods del Online y los datos cambiados son del modo autor: el jugador juega con el mod tal cual
         if self.author && mods::any_enabled(&game.dir()) {
             match mods::package_path() {

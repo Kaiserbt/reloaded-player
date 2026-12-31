@@ -51,7 +51,11 @@ void main() {
         frag_blend = blend;
     } else {
         frag_tex_coord = tex_coord;
-        frag_blend = colour_blending ? blend : vec4(1.0);
+        // not with "?:": some phones only choose the red with it
+        frag_blend = vec4(1.0);
+        if (colour_blending) {
+            frag_blend = blend;
+        }
     }
 
     if (lighting_enabled) {
@@ -68,7 +72,7 @@ void main() {
                     ray = world_pos.xyz - ray;
                     float dist = length(ray);
                     if (dist < lights[i].range) {
-                        this_light_col /= 1 + (4 / lights[i].range) * dist;
+                        this_light_col /= 1.0 + (4.0 / lights[i].range) * dist;
                     } else {
                         this_light_col = vec3(0.0);
                     }

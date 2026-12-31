@@ -1,0 +1,13 @@
+# Por aquí entran las órdenes de administrador, como si se escribieran en la ventana del servidor.
+[Unit]
+Description=Ordenes del servidor de Reloaded Player
+
+[Socket]
+ListenFIFO=/run/reloaded-online.ordenes
+SocketMode=0600
+SocketUser=root
+RemoveOnStop=true
+Service=reloaded-online.service
+
+[Install]
+WantedBy=sockets.target

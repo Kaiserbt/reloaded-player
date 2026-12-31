@@ -7644,11 +7644,6 @@ impl Game {
         unimplemented!("Called unimplemented kernel function mplay_init_ipx")
     }
 
-    pub fn mplay_init_tcpip(&mut self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 1
-        unimplemented!("Called unimplemented kernel function mplay_init_tcpip")
-    }
-
     pub fn mplay_init_modem(&mut self, _args: &[Value]) -> gml::Result<Value> {
         // Expected arg count: 2
         unimplemented!("Called unimplemented kernel function mplay_init_modem")
@@ -7659,49 +7654,9 @@ impl Game {
         unimplemented!("Called unimplemented kernel function mplay_init_serial")
     }
 
-    pub fn mplay_connect_status(&self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 0
-        unimplemented!("Called unimplemented kernel function mplay_connect_status")
-    }
-
-    pub fn mplay_end(&mut self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 0
-        unimplemented!("Called unimplemented kernel function mplay_end")
-    }
-
     pub fn mplay_session_mode(&mut self, _args: &[Value]) -> gml::Result<Value> {
         // Expected arg count: 1
         unimplemented!("Called unimplemented kernel function mplay_session_mode")
-    }
-
-    pub fn mplay_session_create(&mut self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 3
-        unimplemented!("Called unimplemented kernel function mplay_session_create")
-    }
-
-    pub fn mplay_session_find(&mut self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 0
-        unimplemented!("Called unimplemented kernel function mplay_session_find")
-    }
-
-    pub fn mplay_session_name(&self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 1
-        unimplemented!("Called unimplemented kernel function mplay_session_name")
-    }
-
-    pub fn mplay_session_join(&mut self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 2
-        unimplemented!("Called unimplemented kernel function mplay_session_join")
-    }
-
-    pub fn mplay_session_status(&self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 0
-        unimplemented!("Called unimplemented kernel function mplay_session_status")
-    }
-
-    pub fn mplay_session_end(&mut self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 0
-        unimplemented!("Called unimplemented kernel function mplay_session_end")
     }
 
     pub fn mplay_player_find(&mut self, _args: &[Value]) -> gml::Result<Value> {
@@ -7709,44 +7664,14 @@ impl Game {
         unimplemented!("Called unimplemented kernel function mplay_player_find")
     }
 
-    pub fn mplay_player_name(&self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 1
-        unimplemented!("Called unimplemented kernel function mplay_player_name")
-    }
-
     pub fn mplay_player_id(&self, _args: &[Value]) -> gml::Result<Value> {
         // Expected arg count: 1
         unimplemented!("Called unimplemented kernel function mplay_player_id")
     }
 
-    pub fn mplay_data_write(&mut self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 2
-        unimplemented!("Called unimplemented kernel function mplay_data_write")
-    }
-
-    pub fn mplay_data_read(&mut self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 1
-        unimplemented!("Called unimplemented kernel function mplay_data_read")
-    }
-
-    pub fn mplay_data_mode(&mut self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 1
-        unimplemented!("Called unimplemented kernel function mplay_data_mode")
-    }
-
     pub fn mplay_message_send(&self, _args: &[Value]) -> gml::Result<Value> {
         // Expected arg count: 3
         unimplemented!("Called unimplemented kernel function mplay_message_send")
-    }
-
-    pub fn mplay_message_send_guaranteed(&self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 3
-        unimplemented!("Called unimplemented kernel function mplay_message_send_guaranteed")
-    }
-
-    pub fn mplay_message_receive(&mut self, _args: &[Value]) -> gml::Result<Value> {
-        // Expected arg count: 1
-        unimplemented!("Called unimplemented kernel function mplay_message_receive")
     }
 
     pub fn mplay_message_id(&self, _args: &[Value]) -> gml::Result<Value> {
@@ -8019,7 +7944,7 @@ impl Game {
             for (src, dest) in args.iter().zip(new_args.iter_mut()) {
                 *dest = src.clone();
             }
-            match std::fs::read(self.decode_str(path.as_ref()).as_ref()) {
+            match std::fs::read(file::to_path(self.decode_str(path.as_ref()).as_ref()).as_ref() as &str) {
                 Ok(code) => {
                     new_args[0] = code.into();
                     self.execute_string(context, &new_args)
@@ -8038,7 +7963,11 @@ impl Game {
             {
                 self.window.hwnd() as u64 as f64
             }
-            #[cfg(unix)]
+            #[cfg(target_os = "android")]
+            {
+                0
+            }
+            #[cfg(target_os = "linux")]
             {
                 self.window.xid()
             }
@@ -8215,6 +8144,8 @@ impl Game {
 
     pub fn clipboard_set_text(&mut self, args: &[Value]) -> gml::Result<Value> {
         let text = expect_args!(args, [string])?;
+        #[cfg(target_os = "android")]
+        crate::android_main::copy(text.to_string());
         use clipboard::{ClipboardContext, ClipboardProvider};
         if let Ok(mut ctx) = ClipboardProvider::new() {
             let ctx: &mut ClipboardContext = &mut ctx;
@@ -9564,7 +9495,7 @@ impl Game {
     fn load_sound(&mut self, fname: &str, id: i32, kind: i32) -> Option<asset::sound::FileType> {
         use asset::sound::FileType;
         let path = std::path::Path::new(fname);
-        let data = std::fs::read(path).ok()?.into_boxed_slice();
+        let data = std::fs::read(file::to_path(fname).as_ref() as &str).ok()?.into_boxed_slice();
         match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
             "mp3" => self.audio.add_mp3(data, id).map(FileType::Mp3),
             "wav" => self.audio.add_wav(data, id, 1.0, kind == 2, kind >= 3).map(FileType::Wav),

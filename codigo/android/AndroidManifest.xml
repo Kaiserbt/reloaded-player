@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.kaiserbt.reloadedplayer">
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <!-- multijugador -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- que el wifi no se duerma entre envíos ni descarte la búsqueda dentro de la misma casa -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- la app se actualiza sola desde GitHub; no gasta datos del celular sin preguntar -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- las partidas no salen del celular -->
+    <application android:label="Reloaded Player" android:icon="@drawable/icono" android:allowBackup="false"
+        android:theme="@style/Tema" android:extractNativeLibs="true" android:appCategory="game">
+        <activity android:name=".Inicio" android:exported="true" android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".Editor" android:exported="false" android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale" />
+        <!-- en su propio proceso: el motor empieza de cero cada vez -->
+        <activity android:name=".Juego" android:exported="false" android:process=":juego" android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape" android:windowSoftInputMode="adjustNothing|stateHidden"
+            android:configChanges="orientation|keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale" />
+        <receiver android:name=".Actualizador$Recibo" android:exported="false" />
+    </application>
+</manifest>

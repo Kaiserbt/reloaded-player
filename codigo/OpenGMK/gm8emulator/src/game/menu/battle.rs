@@ -4,6 +4,7 @@
 //! Between two players the rival's card has all that the player's has. The safari uses the same cards.
 
 use super::*;
+use std::{cell::RefCell, collections::HashMap, time::Instant};
 
 pub(super) const LEFT: usize = 5952;
 pub(super) const RIGHT: usize = 5953;
@@ -41,7 +42,8 @@ const Z_MOVE: usize = 7115;
 const Z_MOVE_PP: usize = 7068;
 const ORIGINAL_MOVE: usize = 7081;
 const CLOCK: usize = 10076;
-const RIVAL: usize = 6282;
+/// The instance of a Pokémon on the field, for each side.
+const ON_FIELD: [usize; 2] = [6281, 6282];
 const HAS_OWNER: usize = 6155;
 const TO_Z_MOVE: usize = 7114;
 const CAN_ATTACK: usize = 6415;
@@ -70,7 +72,7 @@ const LOCKED: i32 = 85;
 const BATTLE: i32 = 17;
 const BIG_ZONE: i32 = 542;
 const TWO_PLAYERS: i32 = 1172;
-const Z_POWER: i32 = 1373;
+const Z_POWER: [i32; 2] = [1372, 1373];
 const PARK: i32 = 732;
 const BOSSES: [i32; 2] = [265, 1313];
 const BOSS_BELOW: i32 = 1449;
@@ -145,6 +147,69 @@ struct Side {
     y: f64,
 }
 
+/// Stats that go up and down, abbreviated for the side of the cards.
+const STATS: [&str; 7] = ["ATQ", "DEF", "ATE", "DFE", "VEL", "PRE", "EVA"];
+/// The game keeps them in halves of a step.
+const STAT_LIMIT: i32 = 12;
+/// Width of the list of stats at the side of a card, how long it stays after a change and how long the change is marked.
+const STATS_WIDTH: f64 = 58.0;
+const STATS_SHOWN: f64 = 4.0;
+const STAT_MARK: f64 = 1.6;
+/// Changes of a stat closer than this are of the same move, and are added up.
+const STAT_TOGETHER: f64 = 1.0;
+/// In what the partner holds (`co_t`): the key that shows the stats. The first four are the arrows.
+const PARTNER_LOOKS: i32 = 16;
+/// Not drawn for this long, the Pokémon was out of the battle: what it had before doesn't count as a change.
+const STATS_AWAY: f64 = 1.0;
+
+/// The last amounts seen of the stats of a Pokémon and when each one changed.
+#[derive(Default)]
+struct StatsSeen {
+    amounts: [i32; 7],
+    /// What each one was before its last change.
+    before: [i32; 7],
+    changed: [Option<Instant>; 7],
+    drawn: Option<Instant>,
+}
+
+impl StatsSeen {
+    /// The stats that have changed lately: which, how much it went up or down, and how marked it is, from 1 to 0.
+    fn look(&mut self, amounts: &[i32; 7], now: Instant) -> Vec<(usize, i32, f64)> {
+        let since = |t: Instant| now.duration_since(t).as_secs_f64();
+        if self.drawn.map_or(true, |t| since(t) > STATS_AWAY) {
+            *self = Self::default();
+        }
+        self.drawn = Some(now);
+        for i in 0..7 {
+            if self.amounts[i] != amounts[i] {
+                if self.changed[i].map_or(true, |t| since(t) > STAT_TOGETHER) {
+                    self.before[i] = self.amounts[i];
+                }
+                (self.amounts[i], self.changed[i]) = (amounts[i], Some(now));
+            }
+        }
+        (0..7)
+            .filter_map(|i| {
+                let age = self.changed[i].map(since).filter(|a| *a < STATS_SHOWN)?;
+                let change = self.amounts[i] - self.before[i];
+                (change != 0).then(|| (i, change, (1.0 - age / STAT_MARK).max(0.0)))
+            })
+            .collect()
+    }
+}
+
+thread_local! {
+    /// For each side and Pokémon.
+    static SEEN: RefCell<HashMap<(usize, i32), StatsSeen>> = RefCell::new(HashMap::new());
+}
+
+/// An amount in steps, as "+2" or "-0,5".
+fn stat_steps(amount: i32) -> String {
+    let steps = amount.abs().min(STAT_LIMIT);
+    let sign = if amount < 0 { "-" } else { "+" };
+    format!("{}{}{}", sign, steps / 2, if steps % 2 != 0 { ",5" } else { "" })
+}
+
 /// How much of a bar is full.
 fn share_of(value: f64, max: f64) -> f64 {
     if max > 0.0 { (value / max).clamp(0.0, 1.0) } else { 0.0 }
@@ -207,8 +272,67 @@ impl Game {
         if text.iter().all(|c| *c == b' ') {
             return
         }
+        // the cards of the partner and of the second rival go where this is
+        let y = if self.together() { y - 257.0 } else { y };
         self.panel(x + 188.0, y + 309.0, 200.0, 12.0, 4.0, PANEL, EDGE, 0.7);
         self.line(x + 288.0, y + 315.0, gml::String::from(text), 192.0, 0.7, TEXT, Halign::Middle);
+    }
+
+    /// Online: two players against trainers, on the same side.
+    pub(super) fn together(&self) -> bool {
+        self.number(b"co_bt", 0) == 2
+    }
+
+    /// Online: one player against the other.
+    fn duel(&self) -> bool {
+        self.number(b"co_pv", 0) == 2
+    }
+
+    /// The places in the team of the Pokémon that a side has on the field.
+    fn fighting(&self, team: usize) -> Vec<i32> {
+        let mut found: Vec<i32> = [[OURS, THEIRS][team], COMMANDED[team]]
+            .iter()
+            .flat_map(|&object| self.all_of(object))
+            .map(|i| self.value(i, b"ACTUAL"))
+            .filter(|i| (0..6).contains(i))
+            .collect();
+        found.sort_unstable();
+        found.dedup();
+        found
+    }
+
+    /// Four cards: each player's Pokémon on the left, the partner's below, and two rivals on the right.
+    fn four_cards(&mut self, context: &Context, ours: &Side, theirs: &Side, rivals: usize) -> gml::Result<()> {
+        let height = self.room.views.first().map_or(324.0, |v| f64::from(v.source_h));
+        for side in [ours, theirs] {
+            let fighting = self.fighting(side.team);
+            // the first three of our side are of who began the battle and the others of the partner
+            let places = if side.team == 0 {
+                [fighting.iter().copied().find(|i| *i < 3), fighting.iter().copied().find(|i| *i >= 3)]
+            } else {
+                [fighting.first().copied(), fighting.get(1).copied()]
+            };
+            for (row, active) in places.into_iter().enumerate() {
+                let below = row == 1;
+                let y = if below { side.y + height - HEIGHT - 6.0 } else { side.y };
+                let side = Side { team: side.team, active: active.unwrap_or(-1), x: side.x, shift: side.shift, y };
+                if !below {
+                    self.battle_team(context, &side, rivals)?;
+                }
+                if active.is_none() {
+                    continue
+                }
+                self.battle_card(context, &side)?;
+                if below && side.team == 0 {
+                    if let Some(Value::Str(name)) = self.global(b"co_nom", 0) {
+                        self.panel(side.x + 141.0, y + 15.0, 41.0, 14.0, 5.0, PANEL, EDGE, 0.75);
+                        self.line(side.x + 161.5, y + 22.0, name, 35.0, 0.75, PICKED, Halign::Middle);
+                    }
+                }
+                self.stats_beside(context, &side, below)?;
+            }
+        }
+        Ok(())
     }
 
     fn side_number(&self, side: &Side, name: &str, index: i32) -> i32 {
@@ -237,6 +361,9 @@ impl Game {
                 let width = self.room.views.first().map_or(576.0, |v| f64::from(v.source_w));
                 self.zone_card(context, theirs, x + width - 8.0 - ZONE_WIDTH, y + 6.0, true)?;
             }
+        } else if self.together() {
+            // the messages are not seen, so the cards are always there
+            self.four_cards(context, ours, theirs, rivals)?;
         } else if self.number(b"showpanelcombate", 0) != 0 {
             if have_ours {
                 self.battle_card(context, ours)?;
@@ -246,6 +373,14 @@ impl Game {
                 self.battle_card(context, theirs)?;
             }
             self.battle_team(context, theirs, rivals)?;
+        }
+        if !zone && self.duel() {
+            if have_ours {
+                self.stats_beside(context, ours, false)?;
+            }
+            if !self.fighting(1).is_empty() {
+                self.stats_beside(context, theirs, false)?;
+            }
         }
         if !zone && self.value(this, b"CASI_FIN") == 0 {
             self.limits(this, ours, have_ours);
@@ -275,10 +410,12 @@ impl Game {
             let time = self.call_string(context, CLOCK, &[(30.0 * seconds).into()])?;
             self.panel(x + 268.0, y + 35.0, 40.0, 14.0, 4.5, PANEL, EDGE, 0.75);
             self.line(x + 288.0, y + 42.0, time, 34.0, 0.8, TEXT, Halign::Middle);
-            if have_ours {
+            // online they are at the side of the cards
+            let beside = !zone && (self.together() || self.duel());
+            if have_ours && !beside {
                 self.stat_changes(context, ours)?;
             }
-            if rivals > 0 {
+            if rivals > 0 && !beside {
                 self.stat_changes(context, theirs)?;
             }
         }
@@ -372,10 +509,14 @@ impl Game {
         // what kind each move is, and whether it can be used now
         if side.team == 0 && status != FAINTED {
             self.panel(x + 141.0, y + 30.0, 41.0, 12.0, 4.0, PANEL, EDGE, 0.75);
-            self.move_marks(this, x + 144.0, y + 34.0, energy, max_energy);
+            if active == self.number(b"actual1", 0) {
+                self.move_marks(this, x + 144.0, y + 34.0, energy, max_energy);
+            } else {
+                self.other_marks(context, side, x + 144.0, y + 34.0, energy, max_energy)?;
+            }
         } else if side.team == 1 && versus && status != FAINTED {
             self.panel(x + 141.0, y + 30.0, 41.0, 12.0, 4.0, PANEL, EDGE, 0.75);
-            self.rival_marks(context, side, x + 144.0, y + 34.0, energy, max_energy)?;
+            self.other_marks(context, side, x + 144.0, y + 34.0, energy, max_energy)?;
         }
         Ok(())
     }
@@ -398,25 +539,25 @@ impl Game {
         self.sprite(CLASS_MARKS[class.clamp(0, 2) as usize], frame, x, y);
     }
 
-    /// The same for the second player; the game doesn't keep them, they are asked each time.
-    fn rival_marks(&mut self, context: &Context, side: &Side, x: f64, y: f64, energy: f64, max_energy: f64) -> gml::Result<()> {
+    /// The same for the second player and for the partner; the game doesn't keep them, they are asked each time.
+    fn other_marks(&mut self, context: &Context, side: &Side, x: f64, y: f64, energy: f64, max_energy: f64) -> gml::Result<()> {
         if self.value(context.this, b"MODOCOMBATE") != 0 {
             self.move_marks(context.this, x, y, energy, max_energy);
             return Ok(())
         }
         let active: Value = side.active.into();
-        let rival = self.call(context, RIVAL, &[active.clone()])?;
+        let rival = self.call(context, ON_FIELD[side.team], &[active.clone()])?;
         if self.room.instance_list.get_by_instid(rival.round()).is_none() {
             return Ok(())
         }
         let item = self.side_number(side, "objpoke#", side.active);
-        let z_moves = self.call(context, HAS_OWNER, &[Z_POWER.into(), active.clone()])?.is_truthy();
+        let z_moves = self.call(context, HAS_OWNER, &[Z_POWER[side.team].into(), active.clone()])?.is_truthy();
         for i in 0..4 {
-            let mut id = self.call(context, ORIGINAL_MOVE, &[2.into(), active.clone(), (i + 1).into()])?;
+            let mut id = self.call(context, ORIGINAL_MOVE, &[side.number(), active.clone(), (i + 1).into()])?;
             if z_moves {
                 id = self.call(context, TO_Z_MOVE, &[item.into(), id])?;
             }
-            let state = [2.into(), active.clone(), id.clone(), rival.clone(), (i + 1).into()];
+            let state = [side.number(), active.clone(), id.clone(), rival.clone(), (i + 1).into()];
             let colour = self.call_number(context, CAN_ATTACK, &state)?;
             let class = self.call_number(context, MOVE_CLASS, &[id])?;
             self.move_mark(class, colour, x + 9.0 * f64::from(i), y);
@@ -670,6 +811,7 @@ impl Game {
         self.panel(x, y, 41.0, 27.0, 5.0, PANEL, EDGE, 0.75);
         let (ball, chosen) = if trainer { (TEAM_BALL, TEAM_CHOSEN) } else { (TEAM_WILD, WILD_CHOSEN) };
         let next = if side.team == 0 { self.number(b"cambio_pkmn", 0) } else { -1 };
+        let fighting = if self.together() { self.fighting(side.team) } else { Vec::new() };
         for i in 0..6 {
             let (at_x, at_y) = (x + 6.0 + 11.0 * f64::from(i % 3), y + 5.0 + 10.0 * f64::from(i / 3));
             let state = match (self.side_number(side, "pkmn#", i) > 0, self.side_number(side, "PS_#", i) > 0) {
@@ -685,7 +827,7 @@ impl Game {
             if next == i {
                 self.sprite(TEAM_CHOSEN, 1, at_x, at_y);
             }
-            if side.active == i {
+            if side.active == i || fighting.contains(&i) {
                 self.sprite(chosen, 0, at_x, at_y);
             }
             if self.locked(context, side, i)? {
@@ -883,18 +1025,62 @@ impl Game {
         Ok(())
     }
 
-    /// How many steps each stat has gone up or down.
-    fn stat_changes(&mut self, context: &Context, side: &Side) -> gml::Result<()> {
+    /// How much each stat of the Pokémon has gone up or down, in halves of a step and in the order of `STATS`.
+    fn stat_amounts(&mut self, context: &Context, side: &Side) -> gml::Result<[i32; 7]> {
         let this = context.this;
         let at = side.active.max(0) as u32;
-        let own = |game: &Self, name: &str| game.field(this, &side.name(name), at).map_or(0, |v| v.round());
-        let mut changes = Vec::new();
-        for (i, name) in ["Mod_At#", "Mod_Def#", "Mod_AtSp#", "Mod_DefSp#", "Mod_Vel#"].into_iter().enumerate() {
-            changes.push((804 + i as i32, own(self, name)));
-        }
-        changes.push((2436, 2 * self.side_number(side, "prec#", side.active)));
+        let own = |name: &str| self.field(this, &side.name(name), at).map_or(0, |v| v.round());
+        let [attack, defence] = [own("Mod_At#"), own("Mod_Def#")];
+        let [special, special_defence, speed] = [own("Mod_AtSp#"), own("Mod_DefSp#"), own("Mod_Vel#")];
+        let accuracy = (2.0 * self.side_real(side, "prec#")).round() as i32;
         let evasion = self.call_number(context, EVASION, &[side.number(), side.active.into()])?;
-        changes.push((2437, evasion));
+        Ok([attack, defence, special, special_defence, speed, accuracy, evasion])
+    }
+
+    /// Whether any of the two players holds the key that shows the clock and the stats.
+    fn stats_wanted(&self, this: usize) -> bool {
+        self.value(this, b"show_battle_time") != 0 || self.number(b"co_t", 0) & PARTNER_LOOKS != 0
+    }
+
+    /// At the outer side of the card: for a few seconds, only the stats that have just changed and how much, in
+    /// green or red. While the key is held, all of them as they are, golden at the limit, or a dash if unchanged.
+    /// They go down from the top or up from the bottom. One that has just changed is marked for a moment.
+    fn stats_beside(&mut self, context: &Context, side: &Side, below: bool) -> gml::Result<()> {
+        let amounts = self.stat_amounts(context, side)?;
+        let key = (side.team, side.active);
+        let changes = SEEN.with(|s| s.borrow_mut().entry(key).or_default().look(&amounts, Instant::now()));
+        let all = self.stats_wanted(context.this);
+        let rows = if all { amounts.into_iter().enumerate().map(|(i, a)| (i, a, 0.0)).collect() } else { changes };
+        if rows.is_empty() {
+            return Ok(())
+        }
+        let height = 5.0 + 11.0 * rows.len() as f64;
+        let on_right = side.shift - self.room.views.first().map_or(0.0, |v| f64::from(v.source_x)) > 100.0;
+        let x = if on_right { side.x + 185.0 } else { side.x - 3.0 - STATS_WIDTH };
+        let y = if below { side.y + 3.0 + HEIGHT - height } else { side.y + 3.0 };
+        self.panel(x, y, STATS_WIDTH, height, 5.0, PANEL, EDGE, 0.75);
+        for (row, (stat, amount, mark)) in rows.into_iter().enumerate() {
+            let middle = y + 8.0 + 11.0 * row as f64;
+            let colour = if amount > 0 { HP_GOOD } else { BAD };
+            if mark > 0.0 {
+                self.box_alpha(x + 2.0, middle - 5.0, STATS_WIDTH - 4.0, 10.0, 3.0, colour, 0.35 * mark);
+            }
+            self.battle_text(x + 5.0, middle, STATS[stat], 24.0, 1.0, TEXT, Halign::Left);
+            if amount == 0 {
+                self.box_alpha(x + 33.0, middle - 1.0, 9.0, 2.0, 1.0, TEXT, 0.6);
+                continue
+            }
+            self.sprite(ARROWS, i32::from(amount < 0), x + 35.0, middle);
+            let value = if all && amount.abs() >= STAT_LIMIT { GOLD } else { mix(colour, TEXT, 0.25) };
+            self.battle_text(x + STATS_WIDTH - 4.0, middle, &stat_steps(amount), 17.0, 1.0, value, Halign::Right);
+        }
+        Ok(())
+    }
+
+    /// How many steps each stat has gone up or down.
+    fn stat_changes(&mut self, context: &Context, side: &Side) -> gml::Result<()> {
+        let labels = [804, 805, 806, 807, 808, 2436, 2437];
+        let mut changes: Vec<(i32, i32)> = labels.into_iter().zip(self.stat_amounts(context, side)?).collect();
         changes.retain(|c| c.1 != 0);
         if changes.is_empty() {
             return Ok(())
@@ -910,5 +1096,46 @@ impl Game {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_stats_that_change_are_shown() {
+        let start = Instant::now();
+        let at = |s: f64| start + std::time::Duration::from_secs_f64(s);
+        let which = |v: Vec<(usize, i32, f64)>| v.into_iter().map(|(i, a, _)| (i, a)).collect::<Vec<_>>();
+        let (none, up, down) = ([0; 7], [4, 0, 0, 0, 0, 0, 0], [2, -2, 0, 0, 0, 0, 0]);
+        let mut seen = StatsSeen::default();
+        assert!(seen.look(&none, at(0.0)).is_empty());
+        assert_eq!(seen.look(&up, at(0.5)), [(0, 4, 1.0)]);
+        // what it went down by, not what is left
+        assert_eq!(which(seen.look(&up, at(1.4))), [(0, 4)]);
+        assert_eq!(which(seen.look(&up, at(2.2))), [(0, 4)]);
+        assert_eq!(which(seen.look(&down, at(3.0))), [(0, -2), (1, -2)]);
+        // two changes of the same move are added up
+        assert_eq!(which(seen.look(&[2, -4, 0, 0, 0, 0, 0], at(3.5))), [(0, -2), (1, -4)]);
+        for i in 0..7 {
+            seen.look(&[2, -4, 0, 0, 0, 0, 0], at(4.0 + 0.5 * f64::from(i)));
+        }
+        assert_eq!(which(seen.look(&[2, -4, 0, 0, 0, 0, 0], at(7.4))), [(1, -4)]);
+        assert!(seen.look(&[2, -4, 0, 0, 0, 0, 0], at(7.6)).is_empty());
+        // back to normal is a change too
+        assert_eq!(which(seen.look(&none, at(8.0))), [(0, -2), (1, 4)]);
+        // the next battle starts clean, but whoever comes in with changes shows them
+        assert!(seen.look(&none, at(20.0)).is_empty());
+        assert_eq!(which(seen.look(&up, at(40.0))), [(0, 4)]);
+    }
+
+    #[test]
+    fn stats_are_shown_in_steps_with_their_limit() {
+        assert_eq!(stat_steps(4), "+2");
+        assert_eq!(stat_steps(1), "+0,5");
+        assert_eq!(stat_steps(-3), "-1,5");
+        assert_eq!(stat_steps(12), "+6");
+        assert_eq!(stat_steps(-14), "-6");
     }
 }

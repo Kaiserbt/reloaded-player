@@ -1,0 +1,577 @@
+package io.github.kaiserbt.reloadedplayer;
+
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.os.Build;
+import android.text.InputType;
+import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.Toast;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Stick o cruceta y botones sobre el juego. Tocar en otro sitio es usar el ratón. Al editar, se mueven en vez de pulsarse. */
+final class Controles extends View {
+    /** El juego mira dónde está el ratón antes de atender el clic, y un toque corto tiene que durar algo. */
+    private static final int ESPERA_CLIC = 45, CLIC_MINIMO = 70;
+    /** Cada cuánto se mira si el juego pide texto. */
+    private static final int MIRAR = 150;
+    static final float MENOR = 3, MAYOR = 32;
+
+    /** Avisa a la barra de edición de que se tocó otro control. */
+    interface Eleccion {
+        void cambio();
+    }
+
+    private final Ajustes ajustes;
+    private Disposicion d;
+    /** Qué botón tiene cada dedo. */
+    private final Map<Integer, Boton> dedos = new HashMap<>();
+    private final Paint pintura = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path flecha = new Path();
+    /** Un centésimo del alto, en píxeles. */
+    private float u = 1;
+    private int dedoCruceta = -1, direccion, dedoRaton = -1;
+    /** Dónde está la palanca del stick, de -1 a 1. */
+    private float px, py;
+    private boolean extras;
+    private long clic;
+    /** Lo que se escribe en el juego, o null; y si ya se abrió el teclado para eso. */
+    private String escrito;
+    private boolean abierto;
+
+    private Eleccion alElegir;
+    /** El botón elegido al editar, o si es la cruceta. */
+    private Boton elegido;
+    private boolean elegidaCruceta;
+    private float dx, dy, separacion;
+
+    Controles(Context c) {
+        super(c);
+        ajustes = new Ajustes(c);
+        setFocusable(true);
+        setFocusableInTouchMode(true);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        u = h / 100f;
+        // la de fábrica se rehace con cada tamaño: al abrir, la pantalla todavía no está completa
+        if (d == null || !d.propia) {
+            d = Disposicion.leer(getContext(), w / u);
+        }
+    }
+
+    private void dentro(Boton b) {
+        b.x = limite(b.x, getWidth() / u / 2 - b.r * 0.6f);
+        b.y = limite(b.y, 50 - b.r * 0.6f);
+    }
+
+    private static float limite(float v, float tope) {
+        return Math.max(-tope, Math.min(tope, v));
+    }
+
+    // En otra pantalla, o mientras se abre, nada queda fuera; el sitio guardado no cambia.
+
+    private float enX(float x, float r) {
+        return getWidth() / 2f + limite(x, getWidth() / u / 2 - r * 0.6f) * u;
+    }
+
+    private float enY(float y, float r) {
+        return getHeight() / 2f + limite(y, 50 - r * 0.6f) * u;
+    }
+
+    private boolean seVe(Boton b) {
+        return alElegir != null || escrito == null && (extras || !b.extra);
+    }
+
+    // Dibujo
+
+    @Override
+    protected void onDraw(Canvas c) {
+        if (d == null) {
+            return;
+        }
+        float cx = enX(d.x, d.r), cy = enY(d.y, d.r), cr = d.r * u;
+        circulo(c, cx, cy, cr, false, elegidaCruceta);
+        if (d.stick) {
+            pintura.setStyle(Paint.Style.FILL);
+            pintura.setColor(tono(direccion != 0 ? 0xFFC77DFF : 0xFFFFFFFF, 0.75f));
+            c.drawCircle(cx + px * cr * 0.6f, cy + py * cr * 0.6f, cr * 0.42f, pintura);
+        }
+        for (int i = 0; i < 4; i++) {
+            c.save();
+            c.rotate(90 * i, cx, cy);
+            float punta = d.stick ? 0.95f : 0.85f, base = d.stick ? 0.8f : 0.5f, alto = d.stick ? 0.1f : 0.24f;
+            flecha.rewind();
+            flecha.moveTo(cx - cr * punta, cy);
+            flecha.lineTo(cx - cr * base, cy - cr * alto);
+            flecha.lineTo(cx - cr * base, cy + cr * alto);
+            flecha.close();
+            pintura.setStyle(Paint.Style.FILL);
+            pintura.setColor(tono(0xFFFFFFFF, direccion == 0x25 + i ? 1.4f : 0.8f));
+            c.drawPath(flecha, pintura);
+            c.restore();
+        }
+        for (Boton b : d.botones) {
+            if (seVe(b)) {
+                boolean on = b.baja || b.teclas[0] == Boton.MAS && extras && alElegir == null;
+                circulo(c, enX(b.x, b.r), enY(b.y, b.r), b.r * u, on, b == elegido);
+                pintura.setColor(tono(0xFFFFFFFF, b.extra && alElegir != null ? 0.8f : 1.25f));
+                texto(c, b.nombre, enX(b.x, b.r), enY(b.y, b.r), b.nombre.length() == 1 ? b.r * u : Math.min(b.r * 0.75f, 2.6f * b.r / b.nombre.length()) * u);
+            }
+        }
+        if (escrito != null && tecladoVisible()) {
+            tira(c);
+        }
+    }
+
+    private int tono(int color, float cuanto) {
+        int a = Math.min(255, Math.round(255 * cuanto * ajustes.opacidad() / 100f));
+        return Color.argb(a, Color.red(color), Color.green(color), Color.blue(color));
+    }
+
+    private void texto(Canvas c, String t, float x, float y, float alto) {
+        pintura.setTextAlign(Paint.Align.CENTER);
+        pintura.setStyle(Paint.Style.FILL);
+        pintura.setTextSize(alto);
+        c.drawText(t, x, y - (pintura.ascent() + pintura.descent()) / 2, pintura);
+    }
+
+    private void circulo(Canvas c, float x, float y, float r, boolean pulsado, boolean elegido) {
+        pintura.setStyle(Paint.Style.FILL);
+        pintura.setColor(pulsado ? tono(0xFF9D3BEA, 0.95f) : tono(0xFF000000, 0.45f));
+        c.drawCircle(x, y, r, pintura);
+        pintura.setStyle(Paint.Style.STROKE);
+        pintura.setStrokeWidth(elegido ? u : Math.max(2, u / 3));
+        pintura.setColor(elegido ? 0xFFFFD54A : tono(0xFFFFFFFF, 0.65f));
+        c.drawCircle(x, y, r, pintura);
+    }
+
+    /** Con el teclado abierto, a la derecha salen los botones del celular. */
+    private float finTira() {
+        return getWidth() - 14 * u;
+    }
+
+    /** Lo escrito, arriba, porque el teclado tapa medio juego. */
+    private void tira(Canvas c) {
+        float w = finTira();
+        pintura.setStyle(Paint.Style.FILL);
+        pintura.setColor(0xF0181428);
+        c.drawRect(0, 0, getWidth(), 16 * u, pintura);
+        for (int i = 0; i < 2; i++) {
+            pintura.setColor(i == 0 ? 0xFF3A2F5C : 0xFF8A2BE2);
+            c.drawRoundRect(w - (54 - 27 * i) * u, 2.5f * u, w - (30 - 27 * i) * u, 13.5f * u, 2 * u, 2 * u, pintura);
+        }
+        pintura.setColor(Color.WHITE);
+        texto(c, "Pegar", w - 42 * u, 8 * u, 5 * u);
+        texto(c, "Aceptar", w - 15 * u, 8 * u, 5 * u);
+        texto(c, escrito.isEmpty() ? "Escribe aquí" : escrito, (w - 54 * u) / 2, 8 * u, 7 * u);
+    }
+
+    // Tocar
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        if (d == null) {
+            return true;
+        }
+        if (alElegir != null) {
+            editar(e);
+            invalidate();
+            return true;
+        }
+        int i = e.getActionIndex(), dedo = e.getPointerId(i);
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_POINTER_DOWN:
+                baja(dedo, e.getX(i), e.getY(i));
+                break;
+            case MotionEvent.ACTION_MOVE:
+                for (int n = 0; n < e.getPointerCount(); n++) {
+                    if (e.getPointerId(n) == dedoCruceta) {
+                        apuntar(e.getX(n), e.getY(n));
+                    } else if (e.getPointerId(n) == dedoRaton) {
+                        Motor.toque(0, e.getX(n), e.getY(n));
+                    }
+                }
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP:
+                sube(dedo, e.getX(i), e.getY(i));
+                break;
+            case MotionEvent.ACTION_CANCEL:
+                for (int n = 0; n < e.getPointerCount(); n++) {
+                    sube(e.getPointerId(n), e.getX(n), e.getY(n));
+                }
+                break;
+            default:
+        }
+        invalidate();
+        return true;
+    }
+
+    private Boton boton(float x, float y) {
+        Boton mejor = null;
+        double cerca = 1.15;
+        for (Boton b : d.botones) {
+            double lejos = Math.hypot(x - enX(b.x, b.r), y - enY(b.y, b.r)) / (b.r * u);
+            if (seVe(b) && lejos <= cerca) {
+                mejor = b;
+                cerca = lejos;
+            }
+        }
+        return mejor;
+    }
+
+    private boolean enCruceta(float x, float y) {
+        return Math.hypot(x - enX(d.x, d.r), y - enY(d.y, d.r)) <= d.r * u * 1.2f;
+    }
+
+    private void vibrar() {
+        if (ajustes.es("vibra")) {
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+        }
+    }
+
+    private void baja(int dedo, float x, float y) {
+        if (escrito != null && tecladoVisible() && y < 16 * u) {
+            if (x > finTira() - 28.5f * u) {
+                pulsar(0x0D);
+            } else if (x > finTira() - 55.5f * u) {
+                pegar();
+            }
+            return;
+        }
+        Boton b = boton(x, y);
+        if (b != null) {
+            vibrar();
+            if (b.teclas[0] == Boton.TECLADO) {
+                abrirTeclado();
+            } else if (b.teclas[0] == Boton.MAS) {
+                extras = !extras;
+            } else if (b.fijo) {
+                teclas(b, !b.baja);
+            } else {
+                dedos.put(dedo, b);
+                teclas(b, true);
+            }
+        } else if (dedoCruceta < 0 && enCruceta(x, y)) {
+            dedoCruceta = dedo;
+            vibrar();
+            apuntar(x, y);
+        } else if (dedoRaton < 0) {
+            dedoRaton = dedo;
+            clic = System.currentTimeMillis() + ESPERA_CLIC;
+            Motor.toque(0, x, y);
+            postDelayed(() -> Motor.toque(1, x, y), ESPERA_CLIC);
+        }
+    }
+
+    private void sube(int dedo, float x, float y) {
+        Boton b = dedos.remove(dedo);
+        if (b != null) {
+            if (!dedos.containsValue(b)) {
+                teclas(b, false);
+            }
+        } else if (dedo == dedoCruceta) {
+            dedoCruceta = -1;
+            px = py = 0;
+            girar(0);
+        } else if (dedo == dedoRaton) {
+            dedoRaton = -1;
+            postDelayed(() -> Motor.toque(2, x, y), Math.max(0, clic + CLIC_MINIMO - System.currentTimeMillis()));
+        }
+    }
+
+    /** Las combinaciones se pulsan en orden y se sueltan al revés. */
+    private void teclas(Boton b, boolean baja) {
+        if (b.baja == baja) {
+            return;
+        }
+        b.baja = baja;
+        for (int i = 0; i < b.teclas.length; i++) {
+            Motor.tecla(b.teclas[baja ? i : b.teclas.length - 1 - i], baja);
+        }
+    }
+
+    private void apuntar(float x, float y) {
+        float h = (x - enX(d.x, d.r)) / (d.r * u), v = (y - enY(d.y, d.r)) / (d.r * u), n = (float) Math.hypot(h, v);
+        px = h / Math.max(1, n);
+        py = v / Math.max(1, n);
+        if (n < (d.stick ? 0.28f : 0.2f)) {
+            girar(0);
+            return;
+        }
+        // en diagonal sigue la que llevaba, para que no salte de una a otra
+        boolean iba = direccion == 0x25 || direccion == 0x27;
+        float favor = direccion == 0 ? 1 : iba ? 1.25f : 0.8f;
+        if (Math.abs(h) * favor > Math.abs(v)) {
+            girar(h < 0 ? 0x25 : 0x27);
+        } else {
+            girar(v < 0 ? 0x26 : 0x28);
+        }
+    }
+
+    private void girar(int nueva) {
+        if (nueva == direccion) {
+            return;
+        }
+        if (direccion != 0) {
+            Motor.tecla(direccion, false);
+        }
+        if (nueva != 0) {
+            Motor.tecla(nueva, true);
+        }
+        direccion = nueva;
+    }
+
+    /** Suelta todo, también lo que se queda pulsado. */
+    void soltar() {
+        dedos.clear();
+        dedoCruceta = dedoRaton = -1;
+        px = py = 0;
+        girar(0);
+        if (d != null) {
+            for (Boton b : d.botones) {
+                teclas(b, false);
+            }
+        }
+        invalidate();
+    }
+
+    // Editar
+
+    void editar(Eleccion alElegir) {
+        if (alElegir != null && this.alElegir == null && dedos.size() + direccion > 0) {
+            soltar();
+        }
+        this.alElegir = alElegir;
+        elegido = null;
+        elegidaCruceta = false;
+        invalidate();
+    }
+
+    Disposicion disposicion() {
+        return d;
+    }
+
+    Boton elegido() {
+        return elegido;
+    }
+
+    boolean elegidaCruceta() {
+        return elegidaCruceta;
+    }
+
+    private void editar(MotionEvent e) {
+        float x = e.getX(), y = e.getY();
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                elegido = boton(x, y);
+                elegidaCruceta = elegido == null && enCruceta(x, y);
+                dx = elegido != null ? elegido.x - x / u : d.x - x / u;
+                dy = elegido != null ? elegido.y - y / u : d.y - y / u;
+                d.propia |= elegido != null || elegidaCruceta;
+                alElegir.cambio();
+                break;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                separacion = separacion(e);
+                d.propia = true;
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (e.getPointerCount() > 1) {
+                    // dos dedos: tamaño
+                    float s = separacion(e);
+                    tamano((s - separacion) / u / 2);
+                    separacion = s;
+                } else if (separacion == 0 && elegido != null) {
+                    elegido.x = x / u + dx;
+                    elegido.y = y / u + dy;
+                    dentro(elegido);
+                } else if (separacion == 0 && elegidaCruceta) {
+                    d.x = limite(x / u + dx, getWidth() / u / 2 - d.r * 0.6f);
+                    d.y = limite(y / u + dy, 50 - d.r * 0.6f);
+                }
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                separacion = 0;
+                break;
+            default:
+        }
+    }
+
+    private static float separacion(MotionEvent e) {
+        return (float) Math.max(1, Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1)));
+    }
+
+    void tamano(float mas) {
+        if (elegido != null) {
+            elegido.r = Math.max(MENOR, Math.min(MAYOR, elegido.r + mas));
+        } else if (elegidaCruceta) {
+            d.r = Math.max(MENOR * 3, Math.min(MAYOR, d.r + mas));
+        }
+        invalidate();
+    }
+
+    void agregar(int i) {
+        d.propia = true;
+        Boton b = Boton.de(i);
+        b.y = 28;
+        b.r = 7;
+        d.botones.add(b);
+        elegido = b;
+        elegidaCruceta = false;
+        alElegir.cambio();
+        invalidate();
+    }
+
+    void quitar() {
+        d.botones.remove(elegido);
+        elegido = null;
+        alElegir.cambio();
+        invalidate();
+    }
+
+    void deFabrica() {
+        d = Disposicion.fabrica(getWidth() / u);
+        elegido = null;
+        elegidaCruceta = false;
+        alElegir.cambio();
+        invalidate();
+    }
+
+    // Escribir: el teclado del celular se abre solo cuando el juego pide texto.
+
+    private final Runnable mirar = new Runnable() {
+        @Override
+        public void run() {
+            String copia = Motor.copiado();
+            if (copia != null && !copia.isEmpty()) {
+                portapapeles().setPrimaryClip(ClipData.newPlainText("código", copia));
+                Toast.makeText(getContext(), "Copiado: " + copia, Toast.LENGTH_SHORT).show();
+            }
+            String ahora = Motor.escribiendo();
+            if (ahora == null ? escrito != null : !ahora.equals(escrito)) {
+                escrito = ahora;
+                invalidate();
+            }
+            if (ahora != null && !abierto && ajustes.es("teclado") && hasWindowFocus()) {
+                abierto = true;
+                abrirTeclado();
+            } else if (ahora == null && abierto) {
+                abierto = false;
+                metodo().hideSoftInputFromWindow(getWindowToken(), 0);
+            }
+            postDelayed(this, MIRAR);
+        }
+    };
+
+    /** Solo con el juego en marcha. */
+    void vigilar(boolean si) {
+        removeCallbacks(mirar);
+        if (si) {
+            post(mirar);
+        }
+    }
+
+    private InputMethodManager metodo() {
+        return getContext().getSystemService(InputMethodManager.class);
+    }
+
+    private ClipboardManager portapapeles() {
+        return getContext().getSystemService(ClipboardManager.class);
+    }
+
+    private void abrirTeclado() {
+        requestFocus();
+        metodo().showSoftInput(this, 0);
+    }
+
+    private boolean tecladoVisible() {
+        if (Build.VERSION.SDK_INT < 30) {
+            return abierto;
+        }
+        WindowInsets w = getRootWindowInsets();
+        return w != null && w.isVisible(WindowInsets.Type.ime());
+    }
+
+    @Override
+    public WindowInsets onApplyWindowInsets(WindowInsets w) {
+        invalidate(); // el teclado se abrió o se cerró
+        return super.onApplyWindowInsets(w);
+    }
+
+    private void pegar() {
+        ClipData c = portapapeles().getPrimaryClip();
+        CharSequence t = c == null || c.getItemCount() == 0 ? null : c.getItemAt(0).coerceToText(getContext());
+        if (t != null) {
+            Motor.texto(t.subSequence(0, Math.min(t.length(), 40)).toString().trim());
+        }
+    }
+
+    // Teclado del celular: lo que se escribe va directo al juego.
+
+    @Override
+    public boolean onCheckIsTextEditor() {
+        return true;
+    }
+
+    @Override
+    public InputConnection onCreateInputConnection(EditorInfo info) {
+        info.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
+        info.imeOptions = EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN;
+        return new BaseInputConnection(this, false) {
+            @Override
+            public boolean commitText(CharSequence texto, int cursor) {
+                Motor.texto(texto.toString());
+                return true;
+            }
+
+            @Override
+            public boolean deleteSurroundingText(int antes, int despues) {
+                for (int i = 0; i < antes; i++) {
+                    pulsar(0x08);
+                }
+                return true;
+            }
+
+            @Override
+            public boolean sendKeyEvent(KeyEvent e) {
+                if (e.getAction() != KeyEvent.ACTION_UP) {
+                    return ((Juego) getContext()).dispatchKeyEvent(e);
+                }
+                postDelayed(() -> ((Juego) getContext()).dispatchKeyEvent(e), DURA);
+                return true;
+            }
+
+            @Override
+            public boolean performEditorAction(int accion) {
+                pulsar(0x0D);
+                return true;
+            }
+        };
+    }
+
+    /** Lo que dura una tecla del teclado del celular (ms): si se suelta en el mismo cuadro, el juego no la ve. */
+    private static final int DURA = 100;
+
+    private void pulsar(int tecla) {
+        Motor.tecla(tecla, true);
+        postDelayed(() -> Motor.tecla(tecla, false), DURA);
+    }
+}

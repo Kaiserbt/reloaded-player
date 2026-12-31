@@ -2,7 +2,7 @@ use crate::{
     render::{
         atlas::{AtlasBuilder, AtlasRect, AtlasRef},
         mat4mult, BlendType, Fog, Light, PrimitiveBuilder, PrimitiveShape, PrimitiveType, RendererOptions,
-        RendererTrait, SavedTexture, Scaling, Vertex, VertexBuffer,
+        RendererTrait, SavedTexture, Scaling, Vertex, VertexBuffer, UNTEXTURED,
     },
     types::Colour,
 };
@@ -24,10 +24,20 @@ mod wgl;
 mod wgl_ffi;
 #[cfg(target_os = "windows")]
 use wgl as native_gl;
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 pub mod glx;
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 use glx as native_gl;
+#[cfg(target_os = "android")]
+pub mod egl;
+#[cfg(target_os = "android")]
+mod gles;
+#[cfg(target_os = "android")]
+use egl as native_gl;
+#[cfg(target_os = "android")]
+use gles::Gl;
+#[cfg(not(target_os = "android"))]
+use gl::Gl;
 
 macro_rules! shader_file {
     ($path: expr) => {
@@ -35,10 +45,16 @@ macro_rules! shader_file {
     };
 }
 
-// requires at least GL 3.3
+// requires at least GL 3.3, or GL ES 3.0 on phones
+#[cfg(target_os = "android")]
+pub const OPENGL_VERSION: (i32, i32) = (3, 0);
+#[cfg(not(target_os = "android"))]
 pub const OPENGL_VERSION: (i32, i32) = (3, 3);
 /// Lo mínimo con lo que funciona (gráficas antiguas, como las Intel HD de la época de Windows 7).
+#[cfg(not(target_os = "android"))]
 pub const OPENGL_MIN_VERSION: (i32, i32) = (3, 1);
+#[cfg(target_os = "android")]
+pub const OPENGL_MIN_VERSION: (i32, i32) = OPENGL_VERSION;
 
 #[derive(Clone, Copy, PartialEq)]
 #[repr(u32)]
@@ -91,6 +107,9 @@ struct RenderState {
     fog_enabled: GLBool,
     fog_begin: f32,
     fog_end: f32,
+    // a vec4 starts at a multiple of 16, and phones ask for the whole block
+    #[cfg(target_os = "android")]
+    fog_padding: [f32; 3],
     fog_colour: [f32; 4],
     // end of shader stuff
     end_of_uniform: (),
@@ -139,6 +158,8 @@ impl Default for RenderState {
                 padding: 0,
             }; 8],
             viewproj_matrix: identity_matrix.clone(),
+            #[cfg(target_os = "android")]
+            fog_padding: [0.0; 3],
             fog_colour: [0.0; 4],
             end_of_uniform: (),
         }
@@ -146,7 +167,7 @@ impl Default for RenderState {
 }
 
 impl RenderState {
-    fn update_matrix(&mut self, gl: &gl::Gl) {
+    fn update_matrix(&mut self, gl: &Gl) {
         let mut viewport = [0; 4];
         unsafe {
             gl.GetIntegerv(gl::VIEWPORT, viewport.as_mut_ptr());
@@ -172,7 +193,7 @@ impl RenderState {
 
 pub struct RendererImpl {
     imp: native_gl::PlatformImpl,
-    gl: gl::Gl,
+    gl: Gl,
     //program: GLuint,
     //vao: GLuint,
     atlas_packers: Vec<DensePacker>,
@@ -185,6 +206,8 @@ pub struct RendererImpl {
     current_atlas: u32,
     framebuffer: Framebuffer,
     stored_framebuffer: Option<Framebuffer>,
+    /// Reloaded Player: texture and framebuffer of the picture of the other player, and its size
+    picture: Option<(GLuint, GLuint, u32, u32)>,
     zbuf_format: GLint,
     zbuf_trashed: bool,
     white_pixel: AtlasRect,
@@ -232,7 +255,7 @@ fn shader_140(src: &[u8]) -> Vec<u8> {
     out
 }
 
-unsafe fn shader_info_log(gl: &gl::Gl, name: &str, id: GLuint) -> String {
+unsafe fn shader_info_log(gl: &Gl, name: &str, id: GLuint) -> String {
     let mut info_len: GLint = 0;
     gl.GetShaderiv(id, gl::INFO_LOG_LENGTH, &mut info_len);
     let mut info = vec![0u8; info_len as usize];
@@ -411,12 +434,27 @@ impl ShapeBuilder {
 // the process termination time - but can be quite useful for Debug ones.
 
 impl RendererImpl {
+    /// Reloaded Player: size of what the game draws.
+    fn frame_size(&self) -> (u32, u32) {
+        let (mut old, mut w, mut h) = (0, 0, 0);
+        unsafe {
+            self.gl.GetIntegerv(gl::TEXTURE_BINDING_2D, &mut old);
+            self.gl.BindTexture(gl::TEXTURE_2D, self.framebuffer.texture);
+            self.gl.GetTexLevelParameteriv(gl::TEXTURE_2D, 0, gl::TEXTURE_WIDTH, &mut w);
+            self.gl.GetTexLevelParameteriv(gl::TEXTURE_2D, 0, gl::TEXTURE_HEIGHT, &mut h);
+            self.gl.BindTexture(gl::TEXTURE_2D, old as _);
+        }
+        (w as u32, h as u32)
+    }
+
     pub fn new(options: &RendererOptions, connection: &Connection, window: &Window, clear_colour: Colour) -> Result<Self, String> {
         unsafe {
             let imp = native_gl::PlatformImpl::new(connection, window)?;
 
             // gl function pointers
             let gl = gl::Gl::load_with(native_gl::PlatformImpl::get_function_loader()?);
+            #[cfg(target_os = "android")]
+            let gl = Gl::new(gl);
             native_gl::PlatformImpl::clean_function_loader();
 
             // debug print
@@ -446,6 +484,8 @@ impl RendererImpl {
             } else {
                 (VERTEX_SHADER_SOURCE.to_vec(), FRAGMENT_SHADER_SOURCE.to_vec())
             };
+            #[cfg(target_os = "android")]
+            let (vertex_src, fragment_src) = (gles::shader(&vertex_src), gles::shader(&fragment_src));
 
             // Compile vertex shader
             let vertex_shader = gl.CreateShader(gl::VERTEX_SHADER);
@@ -650,6 +690,7 @@ impl RendererImpl {
                 current_atlas: 0,
                 framebuffer: Framebuffer { texture: framebuffer_texture, zbuf: framebuffer_zbuf, fbo: framebuffer_fbo },
                 stored_framebuffer: None,
+                picture: None,
                 zbuf_format,
                 zbuf_trashed: false,
                 white_pixel: Default::default(),
@@ -2042,7 +2083,7 @@ impl RendererTrait for RendererImpl {
         self.setup_queue(self.white_pixel.atlas_id, PrimitiveShape::Point);
         self.vertex_queue.push(Vertex {
             pos: [x as f32, y as f32, self.depth],
-            tex_coord: [f32::NAN; 2],
+            tex_coord: UNTEXTURED,
             blend: split_colour(colour, alpha),
             atlas_xywh: self.white_pixel.into(),
             normal: [0.0, 0.0, 0.0],
@@ -2390,7 +2431,7 @@ impl RendererTrait for RendererImpl {
             self.gl.GetIntegerv(gl::DRAW_FRAMEBUFFER_BINDING, &mut fb_current);
             assert_eq!(self.gl.GetError(), 0);
         }
-        if fb_current == self.framebuffer.fbo as _ {
+        if fb_current == self.framebuffer.fbo as i32 {
             self.smooth.view([port_x, port_y, port_w, port_h]);
             // Set viewport (gl::Viewport, gl::Scissor)
             if port_x >= 0 && port_y >= 0 && port_w >= 0 && port_h >= 0 {
@@ -2645,6 +2686,71 @@ impl RendererTrait for RendererImpl {
 
     fn smooth_present(&mut self, window_width: u32, window_height: u32, scaling: Scaling) -> bool {
         self.present_halfway(window_width, window_height, scaling)
+    }
+
+    fn frame_pixels(&mut self) -> (Vec<u8>, u32, u32) {
+        self.flush_queue();
+        let (w, h) = self.frame_size();
+        unsafe {
+            let mut old = 0;
+            self.gl.GetIntegerv(gl::READ_FRAMEBUFFER_BINDING, &mut old);
+            let mut data = vec![0; w as usize * h as usize * 4];
+            self.gl.BindFramebuffer(gl::READ_FRAMEBUFFER, self.framebuffer.fbo);
+            self.gl.ReadPixels(0, 0, w as _, h as _, gl::RGBA, gl::UNSIGNED_BYTE, data.as_mut_ptr().cast());
+            self.gl.BindFramebuffer(gl::READ_FRAMEBUFFER, old as _);
+            (data, w, h)
+        }
+    }
+
+    fn show_picture(&mut self, new: Option<(&[u8], u32, u32)>) {
+        self.flush_queue();
+        self.smooth.invalidate();
+        let (fw, fh) = self.frame_size();
+        unsafe {
+            let (mut old_tex, mut old_read, mut old_draw) = (0, 0, 0);
+            self.gl.GetIntegerv(gl::TEXTURE_BINDING_2D, &mut old_tex);
+            self.gl.GetIntegerv(gl::READ_FRAMEBUFFER_BINDING, &mut old_read);
+            self.gl.GetIntegerv(gl::DRAW_FRAMEBUFFER_BINDING, &mut old_draw);
+            if let Some((rgba, w, h)) = new {
+                assert_eq!(rgba.len(), w as usize * h as usize * 4);
+                let (tex, fbo) = self.picture.map_or((0, 0), |p| (p.0, p.1));
+                let (mut tex, mut fbo) = (tex, fbo);
+                if tex == 0 {
+                    self.gl.GenTextures(1, &mut tex);
+                    self.gl.GenFramebuffers(1, &mut fbo);
+                }
+                self.gl.BindTexture(gl::TEXTURE_2D, tex);
+                self.gl.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MIN_FILTER, gl::LINEAR as _);
+                self.gl.TexImage2D(
+                    gl::TEXTURE_2D,
+                    0,
+                    gl::RGBA as _,
+                    w as _,
+                    h as _,
+                    0,
+                    gl::RGBA,
+                    gl::UNSIGNED_BYTE,
+                    rgba.as_ptr().cast(),
+                );
+                self.gl.BindFramebuffer(gl::READ_FRAMEBUFFER, fbo);
+                self.gl.FramebufferTexture2D(gl::READ_FRAMEBUFFER, gl::COLOR_ATTACHMENT0, gl::TEXTURE_2D, tex, 0);
+                self.gl.BindTexture(gl::TEXTURE_2D, old_tex as _);
+                self.picture = Some((tex, fbo, w, h));
+            }
+            if let Some((_, fbo, w, h)) = self.picture {
+                // the same shape, in the middle
+                let k = f64::min(f64::from(fw) / f64::from(w), f64::from(fh) / f64::from(h));
+                let (pw, ph) = ((f64::from(w) * k).round() as i32, (f64::from(h) * k).round() as i32);
+                let (x, y) = ((fw as i32 - pw) / 2, (fh as i32 - ph) / 2);
+                self.gl.BindFramebuffer(gl::DRAW_FRAMEBUFFER, self.framebuffer.fbo);
+                self.gl.BindFramebuffer(gl::READ_FRAMEBUFFER, fbo);
+                let filter = if (w, h) == (fw, fh) { gl::NEAREST } else { gl::LINEAR };
+                self.gl.BlitFramebuffer(0, 0, w as _, h as _, x, y, x + pw, y + ph, gl::COLOR_BUFFER_BIT, filter);
+            }
+            self.gl.BindFramebuffer(gl::READ_FRAMEBUFFER, old_read as _);
+            self.gl.BindFramebuffer(gl::DRAW_FRAMEBUFFER, old_draw as _);
+            assert_eq!(self.gl.GetError(), 0);
+        }
     }
 
     fn draw_stored(&mut self, x: i32, y: i32, w: u32, h: u32) {
