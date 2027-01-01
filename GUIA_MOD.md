@@ -1,6 +1,6 @@
 # Guía del mod de Reloaded Player
 
-Esta guía explica qué trae el mod (versión **v10.72**, incluida en **Reloaded Player v1.27.0** y en la **app de Android 0.14**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
+Esta guía explica qué trae el mod (versión **v10.76**, incluida en **Reloaded Player v1.28.0** y en la **app de Android 0.15**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
 
 Si buscas las teclas, mira [ATAJOS.md](ATAJOS.md). Si buscas cómo usar el programa, mira [GUIA_LAUNCHER.md](GUIA_LAUNCHER.md).
 
@@ -140,6 +140,15 @@ Los cambios se aplican al salir de la pantalla y se guardan con la partida.
 7. **Regalos por código**: dice cuántos regalos te quedan. Los entrega el repartidor del Centro Pokémon (ver [Regalos](#regalos)).
 8. **Dar todas las células de Zygarde**: da las células necesarias para Zygarde.
 9. **Quitar todos los torbellinos**.
+
+**Pokémon visibles en el mapa** (última opción, viene apagada):
+
+- Los Pokémon salvajes se ven en la hierba, el agua, las cuevas, bajo el agua, el barro y la lava. Los encuentros al azar dejan de salir mientras está activo.
+- Ponte de frente y pulsa la tecla de hablar: sale «Combatir» o «Dejarlo». A los del agua o la lava solo se les habla navegando.
+- Algunos huyen cuando te acercas (se cansan) y otros te siguen. Los variocolor brillan, suenan y no huyen.
+- Los que ya atrapaste llevan una Poké Ball encima.
+- En multijugador los dos ven los mismos, y lo activa quien creó la partida.
+- En la Zona Safari los encuentros siguen igual.
 
 ### 7. Frente de Batalla
 

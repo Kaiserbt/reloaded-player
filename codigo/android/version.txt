@@ -1,4 +1,4 @@
 # La próxima app. «codigo» sube con cada una que se publique; compila.ps1 -Publicacion la arma junto con el launcher.
-codigo=14
-version=0.14
-notas=Regalos con repartidor, mensajes cortos, más Pokémon de novena, música MIDI, mapa en vivo y más opciones en el combate entre ustedes.
+codigo=15
+version=0.15
+notas=Pokémon visibles en el mapa, también en cooperativo, y arreglo del sonido de Terapagos.

@@ -3,6 +3,17 @@
 # Debajo, [Tema] y sus líneas con «- ». El tema Launcher solo sale en PC y el tema Android solo en el celular.
 # Al publicar: pon en el primer bloque la versión y la fecha. Sin eso, «Preparar actualización» no sigue.
 
+== 1.28.0 | 10.76 | 2026-12-31 | juntos
+[Pokémon visibles]
+- Ahora puedes ver a los Pokémon salvajes en el mapa: en la hierba, el agua, las cuevas, bajo el agua, el barro y la lava. Actívalo en F3 > «Salvajes y eventos» (viene apagado).
+- Ponte de frente y háblales para combatir o dejarlos.
+- Algunos huyen cuando te acercas y otros te siguen. Los variocolor brillan y no huyen.
+- Los que ya atrapaste llevan una Poké Ball encima.
+[Multijugador]
+- Los dos ven los mismos Pokémon. Quien creó la partida decide si están activados.
+[Correcciones]
+- Corregido el error de sonido con Terapagos y las formas de Ogerpon.
+
 == 1.27.0 | 10.72 | 2026-12-31 | juntos
 [Multijugador]
 - Juega con un amigo: conéctense con un código, recorran la historia y combatan juntos contra entrenadores.
