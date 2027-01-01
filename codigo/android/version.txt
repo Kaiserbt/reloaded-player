@@ -1,4 +1,4 @@
 # La próxima app. «codigo» sube con cada una que se publique; compila.ps1 -Publicacion la arma junto con el launcher.
-codigo=15
-version=0.15
-notas=Pokémon visibles en el mapa, también en cooperativo, y arreglo del sonido de Terapagos.
+codigo=16
+version=0.16
+notas=Los Pokémon visibles caminan y giran con sus sprites del mapa.

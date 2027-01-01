@@ -212,7 +212,7 @@ impl Game {
         self.state_confirm = self.state_confirm.and_then(|(slot, frames)| Some((slot, frames.checked_sub(1)?)));
         let Some(request) = self.state_request.take() else { return };
         // going back in time would leave the two games of a match apart, or give away a Pokemon twice
-        if self.online.is_some() {
+        if self.online.as_ref().map_or(false, |o| o.con_companero()) {
             return self.show_toast("Los estados rápidos no se usan en multijugador")
         }
         let start = std::time::Instant::now();

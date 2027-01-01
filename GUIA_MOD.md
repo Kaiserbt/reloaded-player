@@ -1,6 +1,6 @@
 # Guía del mod de Reloaded Player
 
-Esta guía explica qué trae el mod (versión **v10.76**, incluida en **Reloaded Player v1.28.0** y en la **app de Android 0.15**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
+Esta guía explica qué trae el mod (versión **v10.77**, incluida en **Reloaded Player v1.29.0** y en la **app de Android 0.16**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
 
 Si buscas las teclas, mira [ATAJOS.md](ATAJOS.md). Si buscas cómo usar el programa, mira [GUIA_LAUNCHER.md](GUIA_LAUNCHER.md).
 
@@ -267,7 +267,7 @@ Cuando uno empieza un combate contra un entrenador, al otro le llega la pregunta
 - Los modos de juego y la dificultad los pone quien creó la partida. Los del otro quedan guardados y vuelven al cerrarse la conexión.
 - En los combates de dos no actúan los trucos de PS y PP, **Debilitar rivales**, los combates dobles ni VGC. Entre ustedes tampoco valen el Modo Inverso ni la dificultad.
 - En un Nuzlocke, las caídas en el combate juntos cuentan en la partida de su dueño. En el combate entre ustedes no cuentan.
-- Los estados rápidos no se pueden usar. Guarda dentro del juego.
+- Los estados rápidos no se pueden usar mientras haya un compañero conectado. Guarda dentro del juego.
 - Si se corta la conexión, el juego intenta volver solo. Si se va quien creó la partida, el multijugador termina y al otro le pregunta si quiere guardar.
 
 ## Partida nueva

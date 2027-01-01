@@ -3,6 +3,12 @@
 # Debajo, [Tema] y sus líneas con «- ». El tema Launcher solo sale en PC y el tema Android solo en el celular.
 # Al publicar: pon en el primer bloque la versión y la fecha. Sin eso, «Preparar actualización» no sigue.
 
+== 1.29.0 | 10.77 | 2027-01-01 | juntos
+[Pokémon visibles]
+- Los salvajes se ven con los mismos sprites que el Pokémon que te sigue: caminan, giran y te miran, y los voladores flotan.
+[Correcciones]
+- El guardado rápido vuelve a funcionar jugando solo. Antes se bloqueaba si habías salido con Esc de «esperando compañero».
+
 == 1.28.0 | 10.76 | 2026-12-31 | juntos
 [Pokémon visibles]
 - Ahora puedes ver a los Pokémon salvajes en el mapa: en la hierba, el agua, las cuevas, bajo el agua, el barro y la lava. Actívalo en F3 > «Salvajes y eventos» (viene apagado).

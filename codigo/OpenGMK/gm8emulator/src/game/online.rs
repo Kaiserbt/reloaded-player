@@ -481,6 +481,11 @@ impl Online {
         self.server.is_some() || matches!(self.goal, Some(Goal::Create))
     }
 
+    /// Someone else is in the match. A match that was opened and left waiting doesn't count.
+    pub fn con_companero(&self) -> bool {
+        self.room.as_ref().map_or(false, |r| r.jugadores.len() > 1)
+    }
+
     fn player(&self, slot: i32) -> Option<&InfoJugador> {
         self.room.as_ref()?.jugadores.get(usize::try_from(slot).ok()?)
     }

@@ -4,9 +4,14 @@ Launcher y mod para **Pokémon Reloaded 1.9.3.2**: abre el juego con un aspecto 
 
 Es un proyecto hecho por fans, gratuito y sin relación oficial con F3r, creador del juego original.
 
-## Novedades de la v1.28.0
+## Novedades de la v1.29.0
 
-Incluye el mod v10.76 y sale junto con la app de Android 0.15. Para jugar juntos, los dos necesitan esta versión.
+Incluye el mod v10.77 y sale junto con la app de Android 0.16. Para jugar juntos, los dos necesitan esta versión.
+
+- **Salvajes con vida:** se ven con los mismos sprites que el Pokémon que te sigue; caminan, giran, te miran y los voladores flotan.
+- **Guardado rápido:** vuelve a funcionar jugando solo; solo se bloquea cuando hay un compañero conectado.
+
+### De la v1.28.0
 
 - **Pokémon visibles en el mapa:** en hierba, agua, cuevas, buceo, barro y lava. Les hablas para combatir o dejarlos. Algunos huyen, otros te siguen, los variocolor brillan y los ya atrapados llevan una Poké Ball encima. Se activa en F3 > «Salvajes y eventos».
 - **En cooperativo** los dos ven los mismos Pokémon.
@@ -20,7 +25,7 @@ Incluye el mod v10.76 y sale junto con la app de Android 0.15. Para jugar juntos
 - **Partida nueva:** puedes saltar la introducción.
 - **Novedades del launcher** con fecha y por temas, también las de versiones anteriores.
 
-**Aviso:** los estados rápidos (Ctrl + S) no se pueden usar durante el multijugador.
+**Aviso:** los estados rápidos (Ctrl + S) no se pueden usar mientras haya un compañero conectado.
 
 ### De la v1.26.8
 
@@ -86,7 +91,7 @@ No uses el botón verde **Code > Download ZIP**: eso baja el código fuente, no 
 ### Qué trae el archivo de Windows
 
 - El launcher, con el motor que abre el juego. No hay que instalar nada más.
-- El mod v10.76. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
+- El mod v10.77. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
 - Los 8 Pokémon nuevos, con sus sprites, versión shiny y sonidos.
 - Las 6 megapiedras nuevas y la tienda de Puntos de Batalla.
 - Los mapas del mapa en vivo.
@@ -129,7 +134,7 @@ Más en la [guía del launcher](GUIA_LAUNCHER.md#app-de-android).
 - Por internet, algunas conexiones (datos móviles o redes de empresa) no dejan unirse de forma directa. El juego lo avisa.
 - El combate juntos es solo contra entrenadores: no en combates salvajes ni especiales.
 - Si se va quien creó la partida, el multijugador termina para los dos.
-- La conexión directa entre dos casas y la app 0.15 en un celular real todavía no se han probado. Si algo falla, cuéntalo en [Issues](../../issues).
+- La conexión directa entre dos casas y la app 0.16 en un celular real todavía no se han probado. Si algo falla, cuéntalo en [Issues](../../issues).
 
 ## Requisitos
 
