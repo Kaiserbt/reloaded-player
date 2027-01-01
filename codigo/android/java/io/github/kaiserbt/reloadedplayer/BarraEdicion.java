@@ -15,7 +15,7 @@ final class BarraEdicion extends LinearLayout {
     private final Controles controles;
     private final Runnable alCerrar;
     private final TextView aviso;
-    private final TextView menos, mas, quitar, fijo, extra, tipo;
+    private final TextView menos, mas, quitar, fijo, extra, tipo, color, forma;
 
     BarraEdicion(Activity a, Controles c, Runnable alCerrar) {
         super(a);
@@ -30,7 +30,9 @@ final class BarraEdicion extends LinearLayout {
         setClickable(true); // lo que se toque aquí no llega a los controles
         aviso = Vistas.texto(a, "", 14);
         addView(aviso);
-        LinearLayout uno = fila(), dos = fila();
+        LinearLayout uno = fila(), tres = fila(), dos = fila();
+        color = boton(tres, "", () -> controles.cambiar(false));
+        forma = boton(tres, "", () -> controles.cambiar(true));
         menos = boton(uno, "Más chico", () -> controles.tamano(-1));
         mas = boton(uno, "Más grande", () -> controles.tamano(1));
         fijo = boton(uno, "", () -> controles.elegido().fijo = !controles.elegido().fijo);
@@ -84,23 +86,42 @@ final class BarraEdicion extends LinearLayout {
         int suyo = b != null && b.teclas[0] >= 0 ? VISIBLE : GONE;
         fijo.setVisibility(suyo);
         extra.setVisibility(suyo);
+        color.setVisibility(b != null ? VISIBLE : GONE);
+        forma.setVisibility(color.getVisibility());
         // sin «Más» no se podría volver a ver lo que guarda
         quitar.setVisibility(b != null && b.teclas[0] != Boton.MAS ? VISIBLE : GONE);
         if (b != null) {
             fijo.setText(b.fijo ? "Se queda pulsado" : "Normal");
             extra.setText(b.extra ? "Dentro de «Más»" : "Siempre visible");
+            color.setText("Color: " + Boton.COLORES[b.color % Boton.COLORES.length]);
+            forma.setText("Forma: " + Boton.FORMAS[b.forma % Boton.FORMAS.length]);
         }
         tipo.setText(controles.disposicion().stick ? "Cambiar a cruceta" : "Cambiar a stick");
         controles.invalidate();
     }
 
     private void agregar() {
-        String[] nombres = new String[Boton.CATALOGO.length];
-        for (int i = 0; i < nombres.length; i++) {
-            nombres[i] = Boton.CATALOGO[i][0] + "  ·  " + Boton.CATALOGO[i][1];
-        }
         new AlertDialog.Builder(actividad).setTitle("¿Qué botón agregas?")
-            .setItems(nombres, (x, i) -> controles.agregar(i)).setNegativeButton("Cancelar", null).show();
+            .setItems(Boton.GRUPOS, (x, g) -> agregar(g)).setNegativeButton("Cancelar", null).show();
+    }
+
+    private void agregar(int grupo) {
+        java.util.List<String> nombres = new java.util.ArrayList<>();
+        java.util.List<Integer> puestos = new java.util.ArrayList<>();
+        for (int i = 0; i < Boton.CATALOGO.length; i++) {
+            if (Boton.enGrupo(i, grupo)) {
+                puestos.add(i);
+            }
+        }
+        if (grupo == 2) {
+            puestos.sort((i, j) -> ((String) Boton.CATALOGO[i][0]).compareTo((String) Boton.CATALOGO[j][0]));
+        }
+        for (int i : puestos) {
+            nombres.add(Boton.CATALOGO[i][0] + "  ·  " + Boton.CATALOGO[i][1]);
+        }
+        new AlertDialog.Builder(actividad).setTitle(Boton.GRUPOS[grupo])
+            .setItems(nombres.toArray(new String[0]), (x, i) -> controles.agregar(puestos.get(i)))
+            .setNegativeButton("Atrás", (x, y) -> agregar()).show();
     }
 
     void listo() {

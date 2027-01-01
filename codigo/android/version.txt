@@ -1,4 +1,4 @@
 # La próxima app. «codigo» sube con cada una que se publique; compila.ps1 -Publicacion la arma junto con el launcher.
-codigo=16
-version=0.16
-notas=Los Pokémon visibles caminan y giran con sus sprites del mapa.
+codigo=18
+version=0.17
+notas=Botones de colores, mapa pequeño, tu compañero en el mapa y cuántos Pokémon visibles salen.

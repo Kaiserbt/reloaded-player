@@ -4,9 +4,15 @@ Launcher y mod para **Pokémon Reloaded 1.9.3.2**: abre el juego con un aspecto 
 
 Es un proyecto hecho por fans, gratuito y sin relación oficial con F3r, creador del juego original.
 
-## Novedades de la v1.29.0
+## Novedades de la v1.30.0
 
-Incluye el mod v10.77 y sale junto con la app de Android 0.16. Para jugar juntos, los dos necesitan esta versión.
+Incluye el mod v10.78 y sale junto con la app de Android 0.17. Para jugar juntos, los dos necesitan esta versión.
+
+- **Pokémon visibles a tu gusto:** elige cuántos salen (pocos, normal o muchos) y si los encuentros al azar siguen saliendo a la vez. Está en F3 > «Salvajes y eventos».
+- **Tu compañero en el mapa:** es el cuadro celeste. Si está en otra zona, sale un segundo mapa con esa zona.
+- **App de Android:** botones con relieve, color y forma a elegir, todas las teclas y un mapa más pequeño.
+
+### De la v1.29.0
 
 - **Salvajes con vida:** se ven con los mismos sprites que el Pokémon que te sigue; caminan, giran, te miran y los voladores flotan.
 - **Guardado rápido:** vuelve a funcionar jugando solo; solo se bloquea cuando hay un compañero conectado.
@@ -91,7 +97,7 @@ No uses el botón verde **Code > Download ZIP**: eso baja el código fuente, no 
 ### Qué trae el archivo de Windows
 
 - El launcher, con el motor que abre el juego. No hay que instalar nada más.
-- El mod v10.77. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
+- El mod v10.78. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
 - Los 8 Pokémon nuevos, con sus sprites, versión shiny y sonidos.
 - Las 6 megapiedras nuevas y la tienda de Puntos de Batalla.
 - Los mapas del mapa en vivo.
@@ -134,7 +140,7 @@ Más en la [guía del launcher](GUIA_LAUNCHER.md#app-de-android).
 - Por internet, algunas conexiones (datos móviles o redes de empresa) no dejan unirse de forma directa. El juego lo avisa.
 - El combate juntos es solo contra entrenadores: no en combates salvajes ni especiales.
 - Si se va quien creó la partida, el multijugador termina para los dos.
-- La conexión directa entre dos casas y la app 0.16 en un celular real todavía no se han probado. Si algo falla, cuéntalo en [Issues](../../issues).
+- La conexión directa entre dos casas y la app 0.17 en un celular real todavía no se han probado. Si algo falla, cuéntalo en [Issues](../../issues).
 
 ## Requisitos
 

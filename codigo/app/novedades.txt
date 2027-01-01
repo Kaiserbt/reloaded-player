@@ -3,6 +3,19 @@
 # Debajo, [Tema] y sus líneas con «- ». El tema Launcher solo sale en PC y el tema Android solo en el celular.
 # Al publicar: pon en el primer bloque la versión y la fecha. Sin eso, «Preparar actualización» no sigue.
 
+== 1.30.0 | 10.78 | 2027-01-01 | juntos
+[Pokémon visibles]
+- Elige cuántos salen: pocos, normal o muchos. Está en F3 > «Salvajes y eventos».
+- También puedes hacer que los encuentros al azar sigan saliendo a la vez. Viene apagado.
+- Las dos opciones se guardan con tu partida.
+[Multijugador]
+- Tu compañero sale en el mapa como un cuadro celeste. Si está en otra zona, aparece un segundo mapa con esa zona.
+- Cuántos Pokémon visibles salen lo elige quien creó la partida.
+[Android]
+- Los botones tienen relieve, y puedes elegir el color y la forma de cada uno.
+- Puedes agregar botones para todas las letras, los números, las flechas y las teclas F.
+- El mapa es más pequeño. Se cambia en Ajustes.
+
 == 1.29.0 | 10.77 | 2027-01-01 | juntos
 [Pokémon visibles]
 - Los salvajes se ven con los mismos sprites que el Pokémon que te sigue: caminan, giran y te miran, y los voladores flotan.

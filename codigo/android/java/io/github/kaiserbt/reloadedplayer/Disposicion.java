@@ -39,9 +39,10 @@ final class Disposicion {
         d.poner("Enter", w - 7, -43, 5, false);
         d.poner("Esp", w - 19, -43, 5, false);
         d.poner("Shift", w - 7, -31, 5, false);
+        d.poner("Mapa", w - 20, -31, 5, false);
         d.poner("Abc", 7 - w, -43, 5, false);
         d.poner("Más", 19 - w, -43, 5, false);
-        String[] extras = {"Esc", "O", "W", "G", "M", "Re", "Av", "Rápido", "Ctrl", "Guardar", "Cargar", "Mapa",
+        String[] extras = {"Esc", "O", "W", "G", "M", "Re", "Av", "Rápido", "Ctrl", "Guardar", "Cargar", "K",
             "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"};
         int fila = (extras.length + 1) / 2;
         float paso = Math.min(12, (ancho - 60) / fila);
@@ -79,6 +80,8 @@ final class Disposicion {
                     b.r = (float) o.getDouble("r");
                     b.extra = o.optBoolean("extra");
                     b.fijo = o.optBoolean("fijo");
+                    b.color = o.optInt("color");
+                    b.forma = o.optInt("forma");
                     d.botones.add(b);
                 }
             }
@@ -98,7 +101,7 @@ final class Disposicion {
             JSONArray lista = new JSONArray();
             for (Boton b : botones) {
                 lista.put(new JSONObject().put("nombre", b.nombre).put("x", b.x).put("y", b.y).put("r", b.r)
-                    .put("extra", b.extra).put("fijo", b.fijo));
+                    .put("extra", b.extra).put("fijo", b.fijo).put("color", b.color).put("forma", b.forma));
             }
             JSONObject j = new JSONObject().put("stick", stick).put("x", x).put("y", y).put("r", r).put("botones", lista);
             File nuevo = new File(c.getFilesDir(), "controles.nuevo");

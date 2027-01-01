@@ -24,6 +24,8 @@ final class Ajustes {
         {"suave", "Movimiento más fluido (gasta más batería)", false},
         {"menus", "Menús con diseño nuevo", true},
         {"mapa", "Mapa arriba a la derecha (mantén el dedo en él para ir ahí)", true},
+        {"mapaChico", "Mapa pequeño", true},
+        {"colores", "Botones de colores", true},
         {"vibra", "Vibrar al tocar los botones", true},
         {"teclado", "Abrir el teclado solo cuando haya que escribir", true},
         {"actualizar", "Buscar versiones nuevas al abrir la app", true},
@@ -70,6 +72,7 @@ final class Ajustes {
     List<String> opciones() {
         List<String> o = new ArrayList<>(java.util.Arrays.asList("--fullscreen"));
         if (!es("mapa")) o.add("--no-livemap");
+        if (es("mapaChico")) java.util.Collections.addAll(o, "--livemap-size", "0.18");
         if (es("nitida")) o.add("--sharp");
         if (es("suave")) o.add("--smooth");
         if (es("menus")) o.add("--modern-menus");

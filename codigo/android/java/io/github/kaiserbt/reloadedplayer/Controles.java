@@ -5,8 +5,11 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.os.Build;
 import android.text.InputType;
 import android.view.HapticFeedbackConstants;
@@ -47,6 +50,7 @@ final class Controles extends View {
     private final Map<Integer, Boton> dedos = new HashMap<>();
     private final Paint pintura = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path flecha = new Path();
+    private final RectF hueco = new RectF();
     /** Un centésimo del alto, en píxeles. */
     private float u = 1;
     private int dedoCruceta = -1, dedoRaton = -1;
@@ -126,11 +130,10 @@ final class Controles extends View {
             return;
         }
         float cx = enX(d.x, d.r), cy = enY(d.y, d.r), cr = d.r * u;
-        circulo(c, cx, cy, cr, false, elegidaCruceta);
+        pieza(c, cx, cy, cr, cr, cr, 0x1A1826, 0.55f, false, elegidaCruceta);
         if (d.stick) {
-            pintura.setStyle(Paint.Style.FILL);
-            pintura.setColor(tono(direccion != 0 ? 0xFFC77DFF : 0xFFFFFFFF, 0.75f));
-            c.drawCircle(cx + px * cr * 0.6f, cy + py * cr * 0.6f, cr * 0.42f, pintura);
+            float kx = cx + px * cr * 0.6f, ky = cy + py * cr * 0.6f, kr = cr * 0.42f;
+            pieza(c, kx, ky, kr, kr, kr, direccion != 0 ? 0x9D3BEA : 0x6B6880, 0.95f, direccion != 0, false);
         }
         for (int i = 0; i < 4; i++) {
             c.save();
@@ -149,9 +152,18 @@ final class Controles extends View {
         for (Boton b : d.botones) {
             if (seVe(b)) {
                 boolean on = b.baja || b.teclas[0] == Boton.MAS && extras && alElegir == null;
-                circulo(c, enX(b.x, b.r), enY(b.y, b.r), b.r * u, on, b == elegido);
-                pintura.setColor(tono(0xFFFFFFFF, b.extra && alElegir != null ? 0.8f : 1.25f));
-                texto(c, b.nombre, enX(b.x, b.r), enY(b.y, b.r), b.nombre.length() == 1 ? b.r * u : Math.min(b.r * 0.75f, 2.6f * b.r / b.nombre.length()) * u);
+                float x = enX(b.x, b.r), y = enY(b.y, b.r), r = b.r * u, medio = r * b.ancho();
+                float alto = b.forma() == Boton.ALARGADO ? r * 0.85f : r;
+                float esquina = b.forma() == Boton.CUADRADO ? r * 0.35f : alto;
+                pieza(c, x, y, medio, alto, esquina, b.tono(ajustes.es("colores")), 0.8f, on, b == elegido);
+                pintura.setColor(tono(0xFFFFFFFF, b.extra && alElegir != null ? 0.8f : 1.3f));
+                String leyenda = b.r >= 5 ? b.leyenda() : null;
+                float letra = b.nombre.length() == 1 ? b.r * u : Math.min(b.r * 0.72f, 2.8f * b.r * b.ancho() / b.nombre.length()) * u;
+                texto(c, b.nombre, x, leyenda == null ? y : y - r * 0.14f, letra);
+                if (leyenda != null) {
+                    pintura.setColor(tono(0xFFFFFFFF, 1));
+                    texto(c, leyenda, x, y + alto * 0.55f, r * 0.3f);
+                }
             }
         }
         if (escrito != null && tecladoVisible()) {
@@ -171,14 +183,40 @@ final class Controles extends View {
         c.drawText(t, x, y - (pintura.ascent() + pintura.descent()) / 2, pintura);
     }
 
-    private void circulo(Canvas c, float x, float y, float r, boolean pulsado, boolean elegido) {
+    /** Un botón con sombra, relieve y borde; pulsado se aclara y se hunde. */
+    private void pieza(Canvas c, float x, float y, float medio, float alto, float esquina, int color, float cuanto,
+            boolean pulsado, boolean elegido) {
         pintura.setStyle(Paint.Style.FILL);
-        pintura.setColor(pulsado ? tono(0xFF9D3BEA, 0.95f) : tono(0xFF000000, 0.45f));
-        c.drawCircle(x, y, r, pintura);
+        if (!pulsado) {
+            pintura.setColor(tono(0xFF000000, 0.35f));
+            caja(c, x, y + alto * 0.1f, medio, alto, esquina);
+        } else {
+            medio *= 0.94f;
+            alto *= 0.94f;
+        }
+        int claro = tono(mezcla(color, 0xFFFFFF, pulsado ? 0.55f : 0.28f), pulsado ? 1.35f : cuanto);
+        int oscuro = tono(mezcla(color, 0x000000, pulsado ? 0 : 0.35f), pulsado ? 1.35f : cuanto);
+        pintura.setColor(0xFFFFFFFF);
+        pintura.setShader(new LinearGradient(x, y - alto, x, y + alto, claro, oscuro, Shader.TileMode.CLAMP));
+        caja(c, x, y, medio, alto, esquina);
+        pintura.setShader(null);
         pintura.setStyle(Paint.Style.STROKE);
         pintura.setStrokeWidth(elegido ? u : Math.max(2, u / 3));
-        pintura.setColor(elegido ? 0xFFFFD54A : tono(0xFFFFFFFF, 0.65f));
-        c.drawCircle(x, y, r, pintura);
+        pintura.setColor(elegido ? 0xFFFFD54A : tono(mezcla(color, 0xFFFFFF, 0.7f), 0.9f));
+        caja(c, x, y, medio, alto, esquina);
+        pintura.setStyle(Paint.Style.FILL);
+    }
+
+    private void caja(Canvas c, float x, float y, float medio, float alto, float esquina) {
+        hueco.set(x - medio, y - alto, x + medio, y + alto);
+        c.drawRoundRect(hueco, esquina, esquina, pintura);
+    }
+
+    private static int mezcla(int a, int b, float cuanto) {
+        int r = Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * cuanto);
+        int g = Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * cuanto);
+        int z = Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * cuanto);
+        return Color.rgb(r, g, z);
     }
 
     /** Con el teclado abierto, a la derecha salen los botones del celular. */
@@ -249,7 +287,7 @@ final class Controles extends View {
         Boton mejor = null;
         double cerca = 1.15;
         for (Boton b : d.botones) {
-            double lejos = Math.hypot(x - enX(b.x, b.r), y - enY(b.y, b.r)) / (b.r * u);
+            double lejos = Math.hypot((x - enX(b.x, b.r)) / b.ancho(), y - enY(b.y, b.r)) / (b.r * u);
             if (seVe(b) && lejos <= cerca) {
                 mejor = b;
                 cerca = lejos;
@@ -548,12 +586,25 @@ final class Controles extends View {
     void agregar(int i) {
         d.propia = true;
         Boton b = Boton.de(i);
+        // cada nuevo al lado del anterior, para que no queden uno encima de otro
+        b.x = (d.botones.size() % 5 - 2) * 16;
         b.y = 28;
         b.r = 7;
         d.botones.add(b);
         elegido = b;
         elegidaCruceta = false;
         alElegir.cambio();
+        invalidate();
+    }
+
+    /** Pasa el elegido al color o a la forma siguiente. */
+    void cambiar(boolean forma) {
+        d.propia = true;
+        if (forma) {
+            elegido.forma = (elegido.forma + 1) % Boton.FORMAS.length;
+        } else {
+            elegido.color = (elegido.color + 1) % Boton.COLORES.length;
+        }
         invalidate();
     }
 

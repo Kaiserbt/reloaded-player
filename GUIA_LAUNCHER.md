@@ -138,7 +138,7 @@ El launcher guarda tu cuenta del multijugador en `ReloadedPlayer_datos\online`. 
 La app lleva el mismo mod que el launcher. Necesita Android 9 o posterior y un celular de 64 bits.
 
 - **Elegir el juego**: la primera vez pide tu copia, el ZIP `Proyecto Reloaded The Last Beta 1.9.3.2.zip` que **no** dice x64. También vale la carpeta de tu juego del PC, aunque tarda más. Ocupa unos 300 MB.
-- **Controles**: mando en la pantalla, en cruceta o stick. Puedes mover los botones, cambiar su tamaño, agregar y quitar. El teclado del celular se abre solo cuando hay que escribir.
+- **Controles**: mando en la pantalla, en cruceta o stick. Puedes mover los botones, cambiar su tamaño, agregar y quitar, y elegir su color y su forma. Hay botones para todas las letras, los números, las flechas y las teclas F. El botón **Mapa** oculta o muestra el mapa, y en **Ajustes** se elige si es pequeño. En multijugador, tu compañero es el cuadro celeste del mapa; si está en otra zona, sale un segundo mapa con esa zona. El teclado del celular se abre solo cuando hay que escribir.
 - **Partidas**: **Guardar en un ZIP** y **Traer de un ZIP** sirven para pasarlas entre el celular y el PC, porque llevan la carpeta `data/partidas`. Al traerlas se guarda antes una copia de las que había. Los estados rápidos no van en el ZIP.
 - **Mapa en vivo**: mantén el dedo en el mapa para ir a ese sitio. Se quita en **Ajustes**.
 - **Música**: suena la música MIDI del juego.

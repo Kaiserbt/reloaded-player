@@ -43,6 +43,7 @@ pub fn run_game(args: Vec<String>) -> i32 {
     opts.optflag("c", "capture", "captures a recording");
     opts.optflag("F", "fullscreen", "starts in borderless fullscreen (F11 switches)");
     opts.optflag("", "no-livemap", "starts with the live map overlay hidden (F9 switches)");
+    opts.optopt("", "livemap-size", "width of the live map, as a part of the screen (0.1 to 0.9)", "SIZE");
     opts.optopt("", "gamepad", "12 key codes for A,B,X,Y,LB,RB,LT,RT,Back,Start,L3,R3", "KEYS");
     opts.optopt("", "letters", "letters for the game's text: tahoma, tahoma-plain, verdana, arial, segoe, trebuchet or pixel", "NAME");
     opts.optflag("", "original-font", "draws the text with the game's own letters");
@@ -300,6 +301,7 @@ pub fn run_game(args: Vec<String>) -> i32 {
         if let Some(dir) = file_path.canonicalize().ok().and_then(|p| p.parent().map(|d| d.to_path_buf())) {
             let mut map = game::livemap::LiveMap::new(&dir);
             map.enabled = !matches.opt_present("no-livemap");
+            map.size = matches.opt_str("livemap-size").and_then(|s| s.parse().ok());
             components.smooth = matches.opt_present("smooth");
             components.modern_menus = matches.opt_present("modern-menus");
             components.renderer.set_sharp(matches.opt_present("sharp"));

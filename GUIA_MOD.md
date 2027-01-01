@@ -1,6 +1,6 @@
 # Guía del mod de Reloaded Player
 
-Esta guía explica qué trae el mod (versión **v10.77**, incluida en **Reloaded Player v1.29.0** y en la **app de Android 0.16**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
+Esta guía explica qué trae el mod (versión **v10.78**, incluida en **Reloaded Player v1.30.0** y en la **app de Android 0.17**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
 
 Si buscas las teclas, mira [ATAJOS.md](ATAJOS.md). Si buscas cómo usar el programa, mira [GUIA_LAUNCHER.md](GUIA_LAUNCHER.md).
 
@@ -141,13 +141,16 @@ Los cambios se aplican al salir de la pantalla y se guardan con la partida.
 8. **Dar todas las células de Zygarde**: da las células necesarias para Zygarde.
 9. **Quitar todos los torbellinos**.
 
-**Pokémon visibles en el mapa** (última opción, viene apagada):
+**Pokémon visibles en el mapa** (viene apagada):
 
-- Los Pokémon salvajes se ven en la hierba, el agua, las cuevas, bajo el agua, el barro y la lava. Los encuentros al azar dejan de salir mientras está activo.
+- Los Pokémon salvajes se ven en la hierba, el agua, las cuevas, bajo el agua, el barro y la lava. Los encuentros al azar dejan de salir mientras está activo, salvo que los actives.
+- **Visibles: cuántos salen**: pocos (hasta 2 a la vez), normal (hasta 4) o muchos (hasta 8).
+- **Visibles: encuentros al azar a la vez**: con *Sí*, al andar por la hierba también salen combates al azar.
+- Esas dos opciones se guardan con la partida. Si la abres con el mod v10.77 o anterior, vuelven a normal y *No*.
 - Ponte de frente y pulsa la tecla de hablar: sale «Combatir» o «Dejarlo». A los del agua o la lava solo se les habla navegando.
 - Algunos huyen cuando te acercas (se cansan) y otros te siguen. Los variocolor brillan, suenan y no huyen.
 - Los que ya atrapaste llevan una Poké Ball encima.
-- En multijugador los dos ven los mismos, y lo activa quien creó la partida.
+- En multijugador los dos ven los mismos, y las tres opciones las elige quien creó la partida.
 - En la Zona Safari los encuentros siguen igual.
 
 ### 7. Frente de Batalla
