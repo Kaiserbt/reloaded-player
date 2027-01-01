@@ -1,0 +1,5 @@
+# Regalos con fecha de Reloaded Player. Una línea por regalo, sin espacios:
+#   INICIO|FIN|regalo        fechas AAAA-MM-DD; vacía = sin límite; los dos días cuentan enteros
+# «regalo» se escribe igual que en regalos.txt. Solo lo leen el launcher 1.27.0, la app 0.14 y los posteriores.
+# Ejemplo (quita el # para activarlo):
+# 2027-01-05|2027-01-10|REYES|pokemon|25||5

@@ -1,12 +1,14 @@
 [workspace]
 resolver = "2"
-exclude = ["gm8emulator-wow64", "vendor/udon"]
+exclude = ["gm8emulator-wow64", "vendor/udon", "vendor/ramen"]
 members = [
     # main projects
     "gm8emulator",
     "gm8decompiler",
     "gml-parser",
     "gm8exe",
+    # servidor y cliente del multijugador
+    "online",
 ]
 
 [profile.release]
@@ -18,3 +20,7 @@ strip = true
 # udon copiado aqui: reconecta el audio al cambiar de salida en vez de cerrar el juego
 [patch."https://github.com/Adamcake/udon"]
 udon = { path = "vendor/udon" }
+
+# ramen copiado aqui: ventana de Android (platform/android.rs), del proyecto de Klisee
+[patch."https://github.com/viriuwu/ramen"]
+ramen = { path = "vendor/ramen" }

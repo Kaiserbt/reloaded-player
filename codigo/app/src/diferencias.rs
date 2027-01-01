@@ -294,7 +294,7 @@ mod tests {
         }
     }
 
-    /// Medida con dos archivos de verdad: PARCHE_BASE y PARCHE_DESTINO (cargo test --release -- --ignored medir).
+    /// Medida con dos archivos de verdad: PARCHE_BASE y PARCHE_DESTINO, y PARCHE_SALIDA para guardar el parche (cargo test --release -- --ignored medir).
     #[test]
     #[ignore]
     fn medir_archivos_reales() {
@@ -305,6 +305,9 @@ mod tests {
         let made = t.elapsed();
         let t = std::time::Instant::now();
         assert!(aplicar(&a, &p).unwrap() == b);
+        if let Some(path) = std::env::var_os("PARCHE_SALIDA") {
+            std::fs::write(path, &p).unwrap();
+        }
         println!("{} -> {}: parche {} bytes, crear {made:?}, aplicar {:?}", a.len(), b.len(), p.len(), t.elapsed());
     }
 }

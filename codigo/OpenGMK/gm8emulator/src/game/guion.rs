@@ -4,7 +4,8 @@
 //! looked at the keyboard; `+n` is n after the line before.
 //! Orders: `tecla <vk>` (pressed for 3), `clic <x y>`, `guarda <0-5>`, `carga <0-5>`, `gml <code>` (prints what it
 //! returns), `foto <file>`, `vuelca <file>` (every variable, to compare), `viejo <file>` (saves a state
-//! as launchers before v1.19.4 did), `fin`.
+//! as launchers before v1.19.4 did), `fin`, `vivo <file>` (from then on, whenever that file appears, does its
+//! orders and deletes it; write it with another name and rename it).
 
 use crate::{
     game::{quickstate::StateRequest, replay::Replay, savestate::SaveState, Game},
@@ -18,13 +19,17 @@ struct Script {
     lines: Vec<(u32, String, String)>,
     now: u32,
     release: Vec<(u32, u8)>,
+    live: Option<String>,
 }
 
 thread_local!(static SCRIPT: RefCell<Option<Script>> = RefCell::new(read()));
 
 fn read() -> Option<Script> {
     let text = std::fs::read_to_string(std::env::var_os("GUION")?).expect("GUION");
-    let mut last = 0;
+    Some(Script { lines: parse(&text, 0), ..Default::default() })
+}
+
+fn parse(text: &str, mut last: u32) -> Vec<(u32, String, String)> {
     let mut lines = Vec::new();
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
         let mut parts = line.splitn(3, ' ');
@@ -33,7 +38,7 @@ fn read() -> Option<Script> {
         lines.push((last, parts.next().unwrap().into(), parts.next().unwrap_or("").into()));
     }
     lines.reverse();
-    Some(Script { lines, ..Default::default() })
+    lines
 }
 
 pub fn active() -> bool {
@@ -85,6 +90,13 @@ impl Game {
         let Some(mut script) = SCRIPT.with(|s| s.borrow_mut().take()) else { return };
         script.now += 1;
         let now = script.now;
+        if let Some(text) = script.live.as_ref().filter(|_| script.lines.is_empty()).and_then(|f| {
+            let text = std::fs::read_to_string(f).ok()?;
+            std::fs::remove_file(f).ok()?;
+            Some(text)
+        }) {
+            script.lines = parse(&text, now);
+        }
         script.release.retain(|(time, vk)| {
             let keep = *time > now;
             if !keep && *vk == 0 {
@@ -105,7 +117,13 @@ impl Game {
                 // `clic x y`: left click at that point of the window
                 "clic" => {
                     let (x, y) = arg.split_once(' ').unwrap();
-                    self.input.mouse_move_to((x.parse().unwrap(), y.parse().unwrap()));
+                    let (x, y): (i32, i32) = (x.parse().unwrap(), y.parse().unwrap());
+                    self.input.mouse_move_to((x, y));
+                    // as when the mouse of the person stays there
+                    let (w, h) = self.window_inner_size;
+                    let at = (x * w as i32 / self.unscaled_width as i32, y * h as i32 / self.unscaled_height as i32);
+                    self.last_window_mouse = Some(at);
+                    self.last_game_mouse = self.window_to_game_coords(at.0, at.1);
                     self.input.mouse_press(1, true);
                     script.release.push((now + 3, 0));
                 },
@@ -134,6 +152,7 @@ impl Game {
                     let state = SaveState::from(self, Replay::new(0, 0), self.renderer.state(), false);
                     state.save_to_file(&arg.into(), &mut crate::game::savestate::Buffer::new()).unwrap();
                 },
+                "vivo" => script.live = Some(arg),
                 "fin" => self.close_requested = true,
                 _ => panic!("orden desconocida: {order}"),
             }

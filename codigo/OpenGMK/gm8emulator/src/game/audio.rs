@@ -1,3 +1,5 @@
+#[cfg(target_os = "android")]
+pub mod aaudio;
 pub mod midi;
 mod mixer;
 mod mp3;
@@ -95,6 +97,34 @@ impl Source for InterprocessSource {
 }
 
 impl AudioManager {
+    /// The phone's output; without one, the game plays in silence.
+    #[cfg(target_os = "android")]
+    pub fn new(do_output: bool, _capture_audio: bool) -> Self {
+        let global_volume = Arc::new(AtomicU32::from(1.0f32.to_bits()));
+        let opened = if do_output { aaudio::open(global_volume.clone()) } else { Err("sin sonido".into()) };
+        let do_output = opened.is_ok();
+        let (mixer_channel_count, mixer_sample_rate, mixer_handle) = opened.unwrap_or_else(|e| {
+            eprintln!("[aaudio] no se pudo abrir la salida de audio: {e}");
+            let (channels, rate) = (ChannelCount::new(2).unwrap(), SampleRate::new(48000).unwrap());
+            (channels, rate, Mixer::new(rate, channels, global_volume.clone()).1)
+        });
+        Self {
+            mixer: None,
+            sample_sender: None,
+            mixer_handle,
+            mixer_channel_count,
+            mixer_sample_rate,
+            do_output,
+            global_volume,
+            end_times: HashMap::new(),
+            multimedia_end: None,
+            audio_recorder: None,
+            midi: MidiPlayer::default(),
+            music_params: HashMap::new(),
+        }
+    }
+
+    #[cfg(not(target_os = "android"))]
     pub fn new(do_output: bool, capture_audio: bool) -> Self {
         // TODO: not all these unwraps
         let session = Session::new(Api::SoundIo).unwrap();

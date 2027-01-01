@@ -1,4 +1,4 @@
-//! MIDI music through the Windows synthesizer (winmm), like GameMaker 8 does.
+//! MIDI music through the Windows synthesizer (winmm), like GameMaker 8 does. On Android, through the phone's own.
 
 use super::SoundParams;
 use serde::{Deserialize, Serialize};
@@ -135,7 +135,7 @@ impl MidiHandle {
 }
 
 enum Command {
-    Play { song: Song, params: Arc<SoundParams>, looping: bool },
+    Play { #[cfg(target_os = "android")] file: Arc<[u8]>, song: Song, params: Arc<SoundParams>, looping: bool },
     Stop,
 }
 
@@ -151,7 +151,13 @@ impl MidiPlayer {
                 std::thread::spawn(move || run(rx));
                 tx
             });
-            let _ = sender.send(Command::Play { song, params, looping });
+            let _ = sender.send(Command::Play {
+                #[cfg(target_os = "android")]
+                file: handle.file.clone(),
+                song,
+                params,
+                looping,
+            });
         }
     }
 
@@ -162,7 +168,51 @@ impl MidiPlayer {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "android")]
+fn run(rx: mpsc::Receiver<Command>) {
+    use crate::android_main::Music;
+    use std::time::Duration;
+
+    let Some(mut out) = Music::open() else {
+        eprintln!("Warning: no MIDI player, MIDI music will be silent");
+        while rx.recv().is_ok() {}
+        return
+    };
+    // the volume of the song that is playing: it can change at any moment
+    let mut playing: Option<(Arc<SoundParams>, f32)> = None;
+    loop {
+        let command = match rx.recv_timeout(Duration::from_millis(if playing.is_some() { 30 } else { 1000 })) {
+            Ok(c) => Some(c),
+            Err(mpsc::RecvTimeoutError::Timeout) => None,
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        };
+        // only the last one matters
+        match rx.try_iter().last().or(command) {
+            Some(Command::Play { file, params, looping, song: _ }) => {
+                let gain = f32::from_bits(params.volume.load(Ordering::Acquire));
+                out.play(&file, looping, gain);
+                playing = Some((params, gain));
+            },
+            Some(Command::Stop) => {
+                if playing.take().is_some() {
+                    out.stop();
+                }
+            },
+            None => {
+                if let Some((params, gain)) = &mut playing {
+                    let now = f32::from_bits(params.volume.load(Ordering::Acquire));
+                    if now != *gain {
+                        *gain = now;
+                        out.set_volume(now);
+                    }
+                }
+            },
+        }
+    }
+    out.stop();
+}
+
+#[cfg(not(any(windows, target_os = "android")))]
 fn run(rx: mpsc::Receiver<Command>) {
     while rx.recv().is_ok() {}
 }

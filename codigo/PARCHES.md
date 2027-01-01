@@ -16,8 +16,8 @@ Un JSON en `app\parches\parche_<base>_a_<destino>.json`, empotrado en el launche
 
 - El exe de GameMaker 8 lleva los assets cifrados. El parche descifra, cambia los bloques zlib de los scripts indicados (índices en orden ascendente) y vuelve a cifrar.
 - Solo cambia scripts del exe del mod. Nunca toca `data\`, partidas ni configuración.
-- Bases válidas hoy: 10.58, 10.59, 10.60, 10.61, 10.62, 10.63 y 10.64. Destino: 10.65.
-- Huella final del exe 10.65: SHA-256 `699a2ec5a5bf11af90171253374253470e3a78f40c9f67b4fbcab27c56ede5a3` (22879412 bytes).
+- Bases válidas hoy: 10.58, 10.59, 10.60, 10.61, 10.62, 10.63, 10.64 y 10.65. Destino: 10.72.
+- Huella final del exe 10.72: SHA-256 `d4791cf949bae757cebd121dd41ee59507ae268718711c1bcca2521b5cd89454` (22978613 bytes).
 
 ## Qué hace el launcher
 
@@ -29,7 +29,7 @@ Al jugar (y también al actualizar solo al abrir o al importar) con un exe del m
 4. Escribe `Pokemon Reloaded Mod.exe.parche.tmp` junto al exe, lo relee y lo renombra sobre el exe.
 5. Si algo falla: borra el temporal, pone el exe completo que lleva el launcher (solo si es exactamente el de destino) y avisa. No necesita internet. Si tampoco se puede escribir, avisa y el exe queda como estaba; Jugar abre el exe anterior.
 
-Un archivo que no coincide con ninguna base no se parchea ni se reemplaza solo. La biblioteca avisa y ofrece "Poner la 10.65 completa": pide confirmación y antes copia el exe en `copias_contenido`.
+Un archivo que no coincide con ninguna base no se parchea ni se reemplaza solo. La biblioteca avisa y ofrece "Poner la 10.72 completa": pide confirmación y antes copia el exe en `copias_contenido`.
 
 Si una versión solo cambia el exe del mod, el número de contenido (`CONTENT_VERSION` y `content.version` de `actualizacion.json`) no sube: el launcher nuevo trae el exe y lo aplica él mismo.
 
@@ -38,7 +38,7 @@ Si una versión solo cambia el exe del mod, el número de contenido (`CONTENT_VE
 Desde `herramientas_mod` (solo lee los exe; no sobrescribe un parche que ya exista):
 
 ```
-python generar_parche.py <base.exe> 10.64 <nuevo.exe> 10.65
+python generar_parche.py <base.exe> 10.65 <nuevo.exe> 10.72
 ```
 
 Se niega si cambia la cabecera, la cola, el número de scripts o cualquier cosa fuera de los scripts.
@@ -60,6 +60,7 @@ Además del parche de scripts de arriba, el launcher sabe descargar **solo lo qu
 `actualizacion.json` lleva un campo más, `patches`, que los launchers hasta la 1.26.3 no miran:
 
 - `launcher`: por cada Windows, un `parche_launcher_<windows>_de_<versión>.bin` desde cada una de las 3 versiones anteriores.
+- Dónde se buscan: primero en la rama `parches` del repositorio (`raw.githubusercontent.com`) y, si ahí no está o no es el publicado, en la última versión. Los launchers hasta la 1.26.8 solo miran la última versión.
 - `content`: `parches_contenido.zip`, con la lista completa del contenido (`manifiesto.json`), `parches.json` y solo lo que cambió: los archivos nuevos o pequeños (hasta 64 KB comprimidos) enteros y los grandes como parche.
 
 `contenido.zip` y los tres launchers completos se siguen publicando siempre: son para instalar desde cero, para los launchers antiguos y para cuando un parche no encaja.

@@ -1,2 +1,48 @@
+# Lo que lee el jugador. Una versión por bloque, la más nueva arriba:
+#   == versión del launcher | versión del mod | fecha AAAA-MM-DD, o - si no está publicada | juntos (si los dos jugadores la necesitan)
+# Debajo, [Tema] y sus líneas con «- ». El tema Launcher solo sale en PC y el tema Android solo en el celular.
+# Al publicar: pon en el primer bloque la versión y la fecha. Sin eso, «Preparar actualización» no sigue.
+
+== 1.27.0 | 10.72 | 2026-12-31 | juntos
+[Multijugador]
+- Juega con un amigo: conéctense con un código, recorran la historia y combatan juntos contra entrenadores.
+- Pueden intercambiar Pokémon y combatir entre ustedes con 3 o 6 Pokémon, con megaevolución, movimientos Z, Dinamax y Teracristal.
+- Al pelear juntos, el rival lleva más Pokémon.
+- Habla con tu compañero y elige «Decir algo» para mandarle una frase o un mensaje corto. Puedes mandar varios seguidos.
+[Regalos]
+- Un repartidor en el Centro Pokémon de cada pueblo entrega los regalos. F3 > «Regalos por código» dice cuántos te quedan.
+- Si tu equipo está lleno, el Pokémon de regalo va a la PC.
+- Algunos regalos solo están unos días: el repartidor dice hasta cuándo.
+[Pokémon y combate]
+- 32 Pokémon de novena que no aprendían nada ya tienen sus ataques. Los que ya tenías aprenden los nuevos al subir de nivel.
+- Funcionan 11 ataques y 8 habilidades de novena que no hacían nada.
+- Esos 32 Pokémon también aprenden sus ataques por MT, DT y tutor.
+[Partida nueva]
+- Puedes saltar la introducción.
+[Launcher]
+- Las novedades salen con su fecha y por temas, y puedes leer las de versiones anteriores.
+[Android]
+- La app descarga los regalos al abrirse.
+- Las novedades salen una vez al actualizar y se pueden releer en Ajustes.
+- Suena la música MIDI y funciona el mapa en vivo.
+
+== 1.26.8 | 10.65 | 2026-12-29
+[Regalos]
 - Los regalos por código ahora pueden ser Pokémon competitivos, con shiny, movimientos y habilidad elegidos.
 - Al recibir un regalo por código, la partida se guarda sola.
+
+== 1.26.7 | 10.64 | 2026-12-29
+[Mochila]
+- «Completar mochila»: los 19 Teralitos tienen categoría propia, con cantidad de 1 a 999.
+
+== 1.26.6 | 10.63 | 2026-12-29
+[Mochila]
+- «Completar mochila»: la categoría y la cantidad se eligen en la misma ventana. La cantidad empieza en 1.
+
+== 1.26.5 | 10.62 | 2026-12-29
+[Mochila]
+- «Completar mochila» muestra cuántos objetos tienes y cuántos te faltan, antes de aceptar.
+[Trucos y ayudas]
+- Atravesar paredes (tecla F) funciona sin preparar nada. Mientras está activo no se puede guardar.
+[Launcher]
+- Después de actualizar, una ventana muestra las novedades una sola vez.

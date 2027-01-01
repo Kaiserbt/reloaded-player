@@ -33,14 +33,15 @@ pub struct Parche {
 }
 
 /// Los que lleva el launcher (los genera herramientas_mod/generar_parche.py).
-const PARCHES: [&str; 7] = [
-    include_str!("../parches/parche_10.58_a_10.65.json"),
-    include_str!("../parches/parche_10.59_a_10.65.json"),
-    include_str!("../parches/parche_10.60_a_10.65.json"),
-    include_str!("../parches/parche_10.61_a_10.65.json"),
-    include_str!("../parches/parche_10.62_a_10.65.json"),
-    include_str!("../parches/parche_10.63_a_10.65.json"),
-    include_str!("../parches/parche_10.64_a_10.65.json"),
+const PARCHES: [&str; 8] = [
+    include_str!("../parches/parche_10.58_a_10.72.json"),
+    include_str!("../parches/parche_10.59_a_10.72.json"),
+    include_str!("../parches/parche_10.60_a_10.72.json"),
+    include_str!("../parches/parche_10.61_a_10.72.json"),
+    include_str!("../parches/parche_10.62_a_10.72.json"),
+    include_str!("../parches/parche_10.63_a_10.72.json"),
+    include_str!("../parches/parche_10.64_a_10.72.json"),
+    include_str!("../parches/parche_10.65_a_10.72.json"),
 ];
 
 fn parches() -> &'static [Parche] {
@@ -333,14 +334,14 @@ mod tests {
 
     #[test]
     fn aplica_los_parches_y_guarda_la_base() {
-        for version in ["10.58", "10.59", "10.60", "10.61", "10.62", "10.63", "10.64"] {
+        for version in ["10.58", "10.59", "10.60", "10.61", "10.62", "10.63", "10.64", "10.65"] {
             let base = exe_of(version);
             let d = game(&format!("aplica_{version}"), &base);
             let copy = d.join("copia");
             assert_eq!(update_exe(&modpack::mod_exe(&d), parche(version), &copy, &write_file, no_complete), Ok(None));
             let out = read(&d);
-            assert_eq!(sha256(&out), "699a2ec5a5bf11af90171253374253470e3a78f40c9f67b4fbcab27c56ede5a3", "{version}");
-            assert!(out == exe_of("10.65") && std::fs::read(copy.join(modpack::MOD_FILE)).unwrap() == base);
+            assert_eq!(sha256(&out), "d4791cf949bae757cebd121dd41ee59507ae268718711c1bcca2521b5cd89454", "{version}");
+            assert!(out == exe_of("10.72") && std::fs::read(copy.join(modpack::MOD_FILE)).unwrap() == base);
             assert_eq!(files(&d), 2, "sin temporales");
             std::fs::remove_dir_all(&d).unwrap();
         }
@@ -397,7 +398,7 @@ mod tests {
 
     #[test]
     fn si_falla_el_parche_se_pone_el_exe_completo() {
-        let (base, full) = (exe_of("10.59"), exe_of("10.65"));
+        let (base, full) = (exe_of("10.59"), exe_of("10.72"));
         let d = game("respaldo", &base);
         let exe = modpack::mod_exe(&d);
         // un exe completo que no es el esperado tampoco se pone

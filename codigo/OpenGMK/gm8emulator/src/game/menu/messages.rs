@@ -202,7 +202,8 @@ impl Game {
                 })
             },
             EVENTS => {
-                if self.number(b"showbattleevents", 0) != 0 && !self.dark_floor() {
+                // with a partner, two cards more go in that place
+                if self.number(b"showbattleevents", 0) != 0 && !self.dark_floor() && !self.together() {
                     self.keeping_style(|game| {
                         game.events(this);
                         Ok(())

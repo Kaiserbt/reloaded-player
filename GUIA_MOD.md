@@ -1,6 +1,6 @@
 # Guía del mod de Reloaded Player
 
-Esta guía explica qué trae el mod (versión **v10.65**, incluida en **Reloaded Player v1.26.8**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
+Esta guía explica qué trae el mod (versión **v10.72**, incluida en **Reloaded Player v1.27.0** y en la **app de Android 0.14**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
 
 Si buscas las teclas, mira [ATAJOS.md](ATAJOS.md). Si buscas cómo usar el programa, mira [GUIA_LAUNCHER.md](GUIA_LAUNCHER.md).
 
@@ -14,6 +14,8 @@ El mod es un cambio sobre **Pokémon Reloaded 1.9.3.2**. Añade:
 - Megapiedras nuevas y una tienda de Puntos de Batalla (PB) que vende objetos y megapiedras.
 - Dinamax, Gigamax y Teracristalización, para ti y para los entrenadores.
 - Opciones de dificultad para las batallas contra rivales y modos de juego (Nuzlocke, aleatorio y otros).
+- Multijugador para dos: historia, combates e intercambios.
+- Un repartidor de regalos en los Centros Pokémon.
 - Equipos competitivos armados con tus propios Pokémon y objetos recomendados para ellos.
 - Cambios visuales: puedes jugar con un Pokémon como protagonista, y la vista predeterminada muestra el doble de terreno (alejada x2).
 
@@ -135,7 +137,7 @@ Los cambios se aplican al salir de la pantalla y se guardan con la partida.
 4. **Registrar todos los Unown**: registra todas las formas de Unown en la Pokédex.
 5. **Repoblar la Cueva Paleo**: vuelve a llenar la cueva con Pokémon.
 6. **Recibir Fakemon**: añade un Fakemon a tu partida.
-7. **Regalos por código**: entrega los regalos activos, si hay alguno. La lista la descarga el launcher.
+7. **Regalos por código**: dice cuántos regalos te quedan. Los entrega el repartidor del Centro Pokémon (ver [Regalos](#regalos)).
 8. **Dar todas las células de Zygarde**: da las células necesarias para Zygarde.
 9. **Quitar todos los torbellinos**.
 
@@ -178,6 +180,8 @@ Se aplican al salir de la pantalla y se guardan con la partida.
 - **Atravesar paredes**: sí o no, también con la tecla **F** mientras andas. Mientras está activo no se puede guardar la partida ni hacer estados guardados. No se desactiva dentro de una pared o del agua: sal antes a un sitio libre. Al cargar una partida empieza desactivado.
 - **Curar al terminar combates**: sí o no. Cura a tu equipo al terminar cada combate, salvo en los desafíos del Frente de Batalla.
 - **Debilitar rivales**: normales, debilitados o sencillos.
+- **Mensajes del compañero**: muestra o no los mensajes cortos del multijugador.
+- **Decir algo**: solo sale si tu compañero está conectado. Le manda un mensaje corto.
 
 Las marcas **!** de los NPC ya no están en este menú: se eligen en **Opciones** del launcher, para partidas nuevas.
 
@@ -192,6 +196,74 @@ Una guía propia del mod, con pasos de la historia y misiones:
 5. **Cristales Z**: dónde están los cristales Z.
 6. **Megapiedras**: dónde conseguir las megapiedras.
 7. **Dejar de seguir / opciones**: quita el rastro de luz que señala el camino, o muestra u oculta el aviso superior.
+
+## Regalos
+
+Un repartidor en el Centro Pokémon de cada pueblo, a la derecha de la entrada, entrega los regalos activos. La lista la descargan el launcher y la app al abrirse.
+
+- Habla con él y elige uno. Muestra hasta 8 a la vez. La partida se guarda sola al recibirlo.
+- Si tu equipo está lleno, el Pokémon va a la PC. Si tampoco hay sitio ahí, el regalo queda pendiente.
+- Algunos tienen fecha: la lista dice hasta qué día valen. Se usa la fecha de tu PC o celular.
+- Cada regalo se recibe una vez por partida. Un legendario solo aparece si ya lo capturaste.
+- El nivel del Pokémon respeta el tope de nivel, si lo tienes activo.
+- Con Atravesar paredes activo no entrega nada: desactívalo antes.
+
+## Multijugador
+
+Dos personas juegan cada una con su partida y se ven en el mapa. Sirve entre PC y PC o entre PC y celular. Los dos necesitan la misma versión del mod y abrir el juego desde el launcher o la app; si abres el `.exe` del mod directamente, no funciona.
+
+### Conectarse
+
+1. En la pantalla de inicio, elige **Multijugador**.
+2. Uno elige **Crear partida** y después:
+   - **En esta red**, si los dos están en la misma casa. El código tiene 8 letras y números.
+   - **Por internet**, si están en casas distintas. El código tiene 12.
+3. Pulsa Aceptar sobre el código para copiarlo y pásaselo a tu compañero.
+4. El otro elige **Unirse**, escribe el código y pulsa **Conectar**.
+5. Cuando salga **Compañero listo**, cada uno carga su partida o empieza una nueva.
+
+**Si por internet no entra:** a los 10 segundos, a quien se une le sale su propio código. Quien creó la partida lo escribe en **¿No entra?**. Con algunas conexiones, como datos móviles o redes de empresa, no es posible, y el juego lo avisa.
+
+El código de internet lleva la dirección de tu conexión: dáselo solo a quien va a jugar contigo.
+
+### Hablar con tu compañero
+
+Acércate en el mapa, mira hacia tu compañero y pulsa la tecla de acción (**Z**). Puedes elegir:
+
+- **Combatir**: un combate entre ustedes, de 3 o 6 Pokémon, con su nivel o todos al nivel 50. Los equipos entran curados y al terminar quedan como estaban. No hay experiencia ni dinero. Valen megaevolución, movimientos Z, Dinamax, Gigamax y Teracristalización, con la tecla **M**.
+- **Intercambiar**: cada uno ofrece un Pokémon, un objeto o nada. Los dos ven lo que dan y lo que reciben, y solo se hace si los dos aceptan. Después se guarda la partida. No se pueden dar huevos, objetos clave ni MT.
+- **Decir algo**: 8 frases listas o un mensaje tuyo de hasta 60 caracteres. Sale arriba 5 segundos, sin parar el juego. Si el otro está en un combate, un menú o un diálogo, lo ve al volver al mapa; se guardan los 3 últimos. Puedes mandar varios seguidos, también desde F3.
+- **Unir la historia**: solo sale si antes dijiste que no.
+
+### Unir la historia
+
+Al encontrarse, el juego pregunta si quieren unir la historia. Los dos quedan en el punto más avanzado y siguen juntos.
+
+- Se comparten entrenadores vencidos, medallas, misiones y escenas. Cada uno conserva sus Pokémon, su dinero y los objetos del suelo.
+- Al menos uno de los dos tiene que estar sin medallas.
+- **No se puede deshacer en esa partida.** Haz antes una copia en la pestaña **Partidas**.
+
+### Combatir juntos
+
+Cuando uno empieza un combate contra un entrenador, al otro le llega la pregunta de unirse, esté donde esté.
+
+- Cada uno elige hasta 3 Pokémon y su orden. Hay 30 segundos; si no, entran los primeros.
+- El rival suma Pokémon de su tipo y su nivel: tantos como ustedes si es un líder o hay dificultad puesta, y dos tercios si es un entrenador normal.
+- La experiencia les llega a los dos. El dinero es de quien empezó el combate.
+- Mantén pulsada la tecla **Ctrl** para ver los cambios de estadísticas.
+- No se aplica a combates salvajes ni especiales.
+
+### Modos, trucos y guardado
+
+- Los modos de juego y la dificultad los pone quien creó la partida. Los del otro quedan guardados y vuelven al cerrarse la conexión.
+- En los combates de dos no actúan los trucos de PS y PP, **Debilitar rivales**, los combates dobles ni VGC. Entre ustedes tampoco valen el Modo Inverso ni la dificultad.
+- En un Nuzlocke, las caídas en el combate juntos cuentan en la partida de su dueño. En el combate entre ustedes no cuentan.
+- Los estados rápidos no se pueden usar. Guarda dentro del juego.
+- Si se corta la conexión, el juego intenta volver solo. Si se va quien creó la partida, el multijugador termina y al otro le pregunta si quiere guardar.
+
+## Partida nueva
+
+Al empezar, el juego pregunta **¿Saltar la introducción?**. Si aceptas, vas directo a tu dormitorio y la charla del profesor Oak en el laboratorio es más corta.
 
 ## Dinamax, Gigamax, megaevoluciones y Teracristalización
 
@@ -240,7 +312,7 @@ Con **Dificultad de combate** en *Más difícil* o *Muy difícil* cambian estas 
 - **Movimiento**: el rival esquiva tus proyectiles y busca la distancia. Si te acercas demasiado, retrocede. En combates de uno contra uno, elige cuándo ir a por ti y cuándo huir.
 - **Equipo**: los entrenadores tienen equipos más completos, con niveles parecidos al tuyo.
 
-Estas mejoras no se aplican a los Pokémon salvajes comunes, en la Zona ni en combates con dos jugadores o en línea.
+Estas mejoras no se aplican a los Pokémon salvajes comunes, en la Zona, en el combate local de dos jugadores ni en el combate entre ustedes del multijugador. En el combate juntos sí valen.
 
 ## Pokémon y formas nuevas
 
@@ -259,6 +331,13 @@ El mod añade estos Pokémon:
 
 Las formas nuevas y los Fakemon aparecen en la Pokédex. Cada Pokémon nuevo tiene su versión shiny.
 
+### Pokémon de novena
+
+- 32 especies que no aprendían nada ya tienen sus ataques por nivel, MT, DT y tutor. Son los Pokémon Paradoja, los cuatro tesoros de la debacle, Koraidon, Miraidon, los de Noroteo, Ogerpon, Terapagos y Pecharunt. 12 de ellas tampoco tenían habilidad.
+- Funcionan 11 ataques que no hacían nada: Hidrovapor, Electroderrape, Nitrochoque, Psicohojas, Calamidad, Tajo taquión, Relámpago súbito, Llama protectora, Garrote liana, Cadena virulenta y Teraclúster.
+- Funcionan 8 habilidades que no hacían nada: las cuatro de la debacle, Latido oricalco, Motor hadrónico, Cadena tóxica y Teracaparazón.
+- Los que ya tenías conservan sus ataques y aprenden los nuevos al subir de nivel.
+
 ## Cambios visuales y de juego
 
 - **Vista alejada x2**: la vista predeterminada muestra el doble de terreno. Es un alejamiento doble, no una ampliación. Con **Shift+Z** se alterna entre la cámara normal y la alejada. Las interfaces se escalan para que se vean bien.
@@ -272,6 +351,13 @@ Las formas nuevas y los Fakemon aparecen en la Pokédex. Cada Pokémon nuevo tie
 ## Tiendas de Puntos de Batalla
 
 La tienda de PB vende objetos y megapiedras.
+
+## Si vuelves a un mod anterior
+
+- **A la v10.65:** la partida abre igual. Los regalos vuelven a pedirse en F3 y no hay multijugador. Los ataques ya aprendidos se quedan.
+- **A la v10.60:** si guardas, pierdes los huevos que tengas en la incubadora.
+
+Haz antes una copia en la pestaña **Partidas** del launcher.
 
 ## Qué no incluye el mod
 

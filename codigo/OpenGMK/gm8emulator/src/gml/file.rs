@@ -94,7 +94,33 @@ where
 
 /// Converts a GML string into a valid filepath by replacing backslashes with file separators
 pub fn to_path(path: &str) -> std::borrow::Cow<str> {
-    testrun::redirect(path.replace("\\", std::path::MAIN_SEPARATOR_STR)).into()
+    let path = testrun::redirect(path.replace("\\", std::path::MAIN_SEPARATOR_STR));
+    #[cfg(not(windows))]
+    let path = any_case(path);
+    path.into()
+}
+
+/// The game asks for its files without minding capital letters, as Windows allows: finds the real name.
+#[cfg(any(not(windows), test))]
+fn any_case(path: String) -> String {
+    if path.is_empty() || Path::new(&path).exists() {
+        return path
+    }
+    let mut found = std::path::PathBuf::new();
+    for part in Path::new(&path).components() {
+        let next = found.join(part);
+        if next.exists() {
+            found = next;
+            continue
+        }
+        let dir = if found.as_os_str().is_empty() { Path::new(".") } else { &found };
+        let wanted = part.as_os_str().to_string_lossy().to_lowercase();
+        let real = std::fs::read_dir(dir)
+            .ok()
+            .and_then(|mut files| files.find_map(|f| Some(f.ok()?.file_name()).filter(|n| n.to_string_lossy().to_lowercase() == wanted)));
+        found.push(real.as_deref().unwrap_or(part.as_os_str()));
+    }
+    found.to_string_lossy().into_owned()
 }
 
 impl TextHandle {

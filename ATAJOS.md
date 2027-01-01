@@ -16,7 +16,7 @@ Estas teclas las atiende el launcher. Funcionan mientras el juego está abierto.
 | Ctrl + M | Muestra u oculta el mapa en vivo |
 | Tab (mantener) | Avance rápido, cuatro veces más rápido |
 
-Los estados rápidos se explican en la [guía del launcher](GUIA_LAUNCHER.md#estados-rápidos).
+Los estados rápidos se explican en la [guía del launcher](GUIA_LAUNCHER.md#estados-rápidos). No se pueden usar durante el multijugador.
 
 ## Mando
 
@@ -85,6 +85,23 @@ Son las teclas que vienen de fábrica en el juego. Las flechas mueven al persona
 | J | Te teletransporta a una célula Z si hay una disponible en el mapa donde estás. Si no hay ninguna, no hace nada |
 | U | Activa o desactiva el modo que debilita a los Pokémon enemigos en cuanto salen. Pulsa U otra vez para desactivarlo |
 | F | Andando: activa o desactiva Atravesar paredes. Mientras está activo no se puede guardar |
+
+## Multijugador
+
+No hay teclas nuevas. Estas hacen algo más cuando juegas con otra persona:
+
+| Tecla | Qué hace |
+|---|---|
+| Z, mirando a tu compañero | Abre el menú para combatir, intercambiar o decir algo |
+| Z, mantenida | Empieza un combate contra un entrenador sin esperar a tu compañero |
+| Ctrl, mantenida | En el combate de dos: muestra los cambios de estadísticas |
+| M | En el combate entre ustedes: megaevolución, Z, Dinamax, Gigamax o Teracristalización |
+
+Cómo conectarse está en la [guía del mod](GUIA_MOD.md#multijugador).
+
+## Android
+
+Los botones de la pantalla hacen de teclas. En **Cambiar los controles** puedes agregar los de estas tablas, moverlos y cambiar su tamaño.
 
 ## Notas
 

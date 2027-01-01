@@ -9,6 +9,7 @@ pub mod guion;
 pub mod includedfile;
 pub mod letra;
 pub mod livemap;
+pub mod online;
 pub mod menu;
 pub mod quickstate;
 pub mod model;
@@ -261,6 +262,8 @@ pub struct Game {
     /// Reloaded Player: last mouse position in real window pixels, to recompute the game position
     /// when the game's resolution changes (e.g. going from a x2 room to a normal one).
     pub last_window_mouse: Option<(i32, i32)>,
+    /// Where that window position was in the game the last time it was worked out.
+    pub last_game_mouse: (i32, i32),
     /// Reloaded Player: id of the mod's `global.mod_cz_act` (camera x2 active), looked up once.
     pub cz_act_field: std::cell::OnceCell<Option<usize>>,
     pub state_request: Option<quickstate::StateRequest>,
@@ -289,6 +292,9 @@ pub struct Game {
     pub smooth_room: i32,
     present_pending: bool,
     pub toast: Option<(String, u32)>,
+    /// Reloaded Player: multiplayer, only while connected.
+    pub online: Option<online::Online>,
+    pub online_setup: online::Setup,
     /// Reloaded Player: recording or checking a test run.
     pub testrun: Option<testrun::TestRun>,
     pub close_requested: bool,
@@ -658,7 +664,7 @@ impl Game {
         let window_icons = !settings.dont_show_buttons;
 
         let connection = ramen::connection::Connection::new()?;
-        #[cfg(unix)]
+        #[cfg(target_os = "linux")]
         unsafe {
             let display = connection.xdisplay();
             let screen = connection.xscreenid();
@@ -687,7 +693,7 @@ impl Game {
             });
 
         // if unix... pass visual...
-        #[cfg(unix)]
+        #[cfg(target_os = "linux")]
         unsafe {
             let glx = crate::render::opengl::glx::GLX.as_ref().unwrap();
             builder = builder.depth(glx.depth).visual(glx.visual);
@@ -1465,6 +1471,7 @@ impl Game {
             keyboard_string: Vec::new(),
             keyboard_lastchar: Vec::new(),
             last_window_mouse: None,
+            last_game_mouse: (0, 0),
             cz_act_field: std::cell::OnceCell::new(),
             state_request: None,
             state_confirm: None,
@@ -1483,6 +1490,8 @@ impl Game {
             smooth_room: -1,
             present_pending: false,
             toast: None,
+            online: None,
+            online_setup: Default::default(),
             testrun: None,
         };
 
@@ -2257,8 +2266,15 @@ impl Game {
         self.testrun_before_input();
         self.read_window_events();
         self.testrun_after_input();
+        self.online_step();
         #[cfg(feature = "fotos")]
         self.guion_step();
+        // the game also waits for keys in the middle of a frame (messages, questions): the phone may want its screen back
+        #[cfg(target_os = "android")]
+        if crate::android_main::take_surface() && crate::render::opengl::egl::take_new_surface() {
+            // it comes back empty, and the game may not draw again until a key is pressed
+            self.renderer.present(self.window_inner_size.0, self.window_inner_size.1, self.scaling);
+        }
     }
 
     /// The new events of the window. The window works in another thread and sends a key first and its
@@ -2373,6 +2389,7 @@ impl Game {
                             if let (Ok(x), Ok(y)) = (i32::try_from(x), i32::try_from(y)) {
                                 self.last_window_mouse = Some((x, y));
                                 let pos = self.window_to_game_coords(x, y);
+                                self.last_game_mouse = pos;
                                 self.input.mouse_move_to(pos);
                             }
                         },
@@ -2431,10 +2448,12 @@ impl Game {
                 }
                 self.input.flush_synthetic_keys();
                 self.livemap_apply_teleport();
-                // the game's resolution may have changed without the mouse moving
+                // the game's resolution may have changed without the mouse moving; while it has not, the
+                // mouse stays where the game put it (menus move it away when the arrows are used)
                 if let Some((x, y)) = self.last_window_mouse {
                     let pos = self.window_to_game_coords(x, y);
-                    if pos != (self.input.mouse_x(), self.input.mouse_y()) {
+                    if pos != self.last_game_mouse {
+                        self.last_game_mouse = pos;
                         self.input.mouse_move_to(pos);
                     }
                 }
@@ -2575,7 +2594,13 @@ impl Game {
             self.apply_state_request();
             self.fast_cooldown = if self.fast_forward { 200 } else { self.fast_cooldown.saturating_sub(1) };
 
+            #[cfg(target_os = "android")]
+            if !crate::android_main::take_surface() {
+                break Ok(self.run_game_end_events()?);
+            }
             self.frame()?;
+            #[cfg(target_os = "android")]
+            crate::android_main::leave_surface();
             if self.testrun_frame_end() {
                 break Ok(())
             }

@@ -8,6 +8,7 @@ mod datos_ui;
 mod diferencias;
 mod modpack;
 mod mods;
+mod novedades;
 mod parches;
 mod pokedex;
 mod pruebas;
@@ -73,8 +74,6 @@ enum Export {
 
 /// Versión de Reloaded Player, abajo a la derecha (súbela en cada entrega).
 const APP_VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
-/// Lo nuevo de esta versión: se enseña una vez después de actualizar y va en la página de descargas.
-const NEWS: &str = include_str!("../novedades.txt");
 
 /// Versión del mod que va dentro, como se le muestra al jugador.
 fn mod_version() -> String {
@@ -496,6 +495,7 @@ impl App {
         let pad: Vec<String> = self.config.options.gamepad.iter().map(|k| k.to_string()).collect();
         cmd.arg("--gamepad").arg(pad.join(","));
         cmd.arg("--state-dir").arg(saves::states_dir(&game));
+        cmd.arg("--online-account").arg(config::data_dir().join("online").join("cuenta.bin"));
         // los mods del Online y los datos cambiados son del modo autor: el jugador juega con el mod tal cual
         if self.author && mods::any_enabled(&game.dir()) {
             match mods::package_path() {
@@ -1261,21 +1261,19 @@ impl App {
             return
         }
         let mut close = false;
-        egui::Window::new(format!("Novedades de la {APP_VERSION}"))
+        let versions = novedades::all();
+        egui::Window::new("Novedades")
             .id(egui::Id::new("novedades"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .default_width(480.0)
+            .default_width(520.0)
             .show(ctx, |ui| {
-                ui.label(egui::RichText::new(format!("Incluye el mod {}.", mod_version())).strong());
-                ui.add_space(4.0);
-                egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
-                    for line in NEWS.lines().filter(|l| !l.trim().is_empty()) {
-                        ui.horizontal_top(|ui| {
-                            ui.label("•");
-                            ui.add(egui::Label::new(line.trim_start_matches("- ")).wrap());
-                        });
+                egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
+                    ui.set_width(520.0);
+                    for (i, v) in versions.iter().enumerate() {
+                        let title = egui::RichText::new(v.title()).strong();
+                        egui::CollapsingHeader::new(title).id_salt(i).default_open(i == 0).show(ui, |ui| news_version(ui, v));
                     }
                 });
                 ui.add_space(8.0);
@@ -1501,6 +1499,24 @@ impl eframe::App for App {
     }
 }
 
+/// Una versión en la ventana de novedades: fecha, aviso y temas.
+fn news_version(ui: &mut egui::Ui, v: &novedades::Version) {
+    ui.label(egui::RichText::new(v.when()).weak());
+    if v.together {
+        ui.label(egui::RichText::new(novedades::TOGETHER).strong().color(ui.visuals().warn_fg_color));
+    }
+    for (topic, lines) in &v.topics {
+        ui.add_space(6.0);
+        ui.strong(topic);
+        for line in lines {
+            ui.horizontal_top(|ui| {
+                ui.label("•");
+                ui.add(egui::Label::new(line).wrap());
+            });
+        }
+    }
+}
+
 /// Las últimas líneas del registro del emulador.
 fn log_tail(lines: usize) -> String {
     let bytes = std::fs::read(config::data_dir().join("emulador.log")).unwrap_or_default();
@@ -1515,7 +1531,7 @@ fn main() -> eframe::Result {
     #[cfg(feature = "prueba_local")]
     if let [_, order, game, notes] = std::env::args().collect::<Vec<_>>().as_slice() {
         if order == "--preparar" {
-            let notes = std::fs::read_to_string(notes).unwrap();
+            let notes = novedades::release_notes(&std::fs::read_to_string(notes).unwrap(), APP_VERSION).unwrap();
             println!("{}", publicar::prepare(Path::new(game), &notes, APP_VERSION).unwrap().display());
             return Ok(())
         }

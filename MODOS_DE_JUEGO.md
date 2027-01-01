@@ -1,11 +1,18 @@
 # Modos de juego
 
-Guía de los modos de juego para el mod v10.65 y el launcher 1.26.8. Las reglas de cada modo se escribieron con el código del mod v10.53 y no se han vuelto a comprobar. Lo marcado con *(sin confirmar)* no está comprobado en el código.
+Guía de los modos de juego para el mod v10.72 y el launcher 1.27.0. Las reglas de cada modo se escribieron con el código del mod v10.53 y no se han vuelto a comprobar. Lo marcado con *(sin confirmar)* no está comprobado en el código.
 
 ## Cómo se activan
 
 - **Desde el juego:** en la PC de tu cuarto, **Modos de juego**; o con **F3 > Ajustes de juego > Modos de juego**. *(sin confirmar)* Los cambios se aplican al confirmar en **Revisar y confirmar**.
 - El launcher ya no tiene pestaña **Reglas** (desde la v1.26.2): los modos se eligen dentro del juego.
+
+## En multijugador
+
+- Los modos y la dificultad los pone quien creó la partida. El otro recibe un aviso con los que hay y no puede cambiarlos.
+- Los del otro quedan guardados y vuelven al cerrarse la conexión.
+- En los combates de dos no se aplican los dobles ni VGC. Entre ustedes tampoco valen el Modo Inverso ni la dificultad.
+- En un Nuzlocke, las caídas en el combate juntos cuentan en la partida de su dueño. Las del combate entre ustedes no cuentan.
 
 ## Nuzlocke
 
@@ -51,7 +58,7 @@ Tu equipo deja de subir al llegar al tope, y cada medalla lo sube.
 
 - **Sin medallas:** de 5 a 100 (por defecto, 15).
 - **Por medalla:** de 1 a 20 (por defecto, 5).
-- El tope nunca pasa de 100. Los Pokémon de regalo por código tampoco lo superan. *(sin confirmar)*
+- El tope nunca pasa de 100. Los Pokémon de regalo tampoco lo superan.
 
 ## Sin grindeo
 
@@ -133,13 +140,13 @@ El menú del juego (**Presets recomendados**) tiene una lista de **14** (según 
 
 Después de elegir un preset puedes retocarlo antes de confirmar.
 
-## Regalos por código
+## Regalos
 
-- Los códigos activos se descargan al usar el launcher con internet.
-- Se reclaman en el juego con **F3 > Salvajes y eventos > Regalos por código**.
-- Cada código se canjea una vez por partida. Se muestran hasta 8 pendientes a la vez. *(sin confirmar)*
-- Pueden dar objetos o Pokémon. No entregan la Master Ball ni objetos clave, y un legendario solo si ya lo capturaste. *(sin confirmar)*
-- Para recibir un Pokémon, deja un hueco libre en el equipo.
+- La lista de regalos activos se descarga al abrir el launcher o la app con internet.
+- Los entrega el repartidor del Centro Pokémon. **F3 > Salvajes y eventos > Regalos por código** solo dice cuántos te quedan.
+- Cada uno se recibe una vez por partida. Se muestran hasta 8 a la vez.
+- Pueden dar objetos o Pokémon. No entregan la Master Ball ni objetos clave, y un legendario solo si ya lo capturaste.
+- Si tu equipo está lleno, el Pokémon va a la PC.
 
 ## Sin confirmar
 

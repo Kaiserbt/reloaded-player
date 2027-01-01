@@ -14,6 +14,8 @@ El launcher tiene tres pestañas:
 2. **Partidas**: tus partidas, copias de seguridad y estados rápidos.
 3. **Opciones**: cómo se ve el juego, los controles del mando, las copias y las actualizaciones.
 
+Si juegas en el celular, mira [App de Android](#app-de-android).
+
 ## Biblioteca
 
 ### Importar un juego
@@ -65,7 +67,7 @@ Restaurar necesita que el juego esté cerrado. Las copias manuales y las de "ant
 
 ### Estados rápidos
 
-Un estado rápido guarda el momento exacto en que estás, incluso en medio de un combate. Es distinto de guardar la partida: **sigue guardando también dentro del juego**.
+Un estado rápido guarda el momento exacto en que estás, incluso en medio de un combate. Es distinto de guardar la partida: **sigue guardando también dentro del juego**. Durante el multijugador no se pueden usar.
 
 - **Ctrl+S** guarda el estado principal y **Ctrl+L** vuelve a él.
 - **Ctrl+1** a **Ctrl+5** guardan estados numerados y **Alt+1** a **Alt+5** los cargan.
@@ -119,11 +121,29 @@ Al abrir el launcher busca en la página de descargas si hay algo nuevo y te lo 
 
 Desde la v1.26.4, el launcher descarga solo las partes que cambiaron de cada actualización. Comprueba el resultado y, si algo no encaja, descarga la versión completa.
 
-La primera vez que lo abres después de actualizar, una ventana muestra las novedades. Para volver a leerlas, usa **Ver novedades** en **Opciones**.
+La primera vez que lo abres después de actualizar, una ventana muestra las novedades, con su fecha y por temas. Ahí también puedes abrir las de versiones anteriores. Para volver a leerlas, usa **Ver novedades** en **Opciones**.
 
 El mod nuevo reemplaza al anterior. El mod anterior se guarda en `ReloadedPlayer_datos\copias_contenido`.
 
-Si tu juego tiene el mod v10.58, v10.59 o v10.60, el launcher solo cambia las partes del mod que son distintas, al abrirse o al pulsar **Jugar**, con el juego cerrado. Comprueba el resultado antes de usarlo. Si algo falla, pone el mod completo que lleva dentro y te avisa; si tampoco puede, tu mod queda como estaba.
+Si tu juego tiene un mod de la v10.58 a la v10.65, el launcher solo cambia las partes del mod que son distintas, al abrirse o al pulsar **Jugar**, con el juego cerrado. Comprueba el resultado antes de usarlo. Si algo falla, pone el mod completo que lleva dentro y te avisa; si tampoco puede, tu mod queda como estaba.
+
+## Multijugador
+
+Para jugar con otra persona, abre el juego con **Jugar** y elige **Multijugador** en la pantalla de inicio. Los dos necesitan la misma versión. Los pasos están en la [guía del mod](GUIA_MOD.md#multijugador).
+
+El launcher guarda tu cuenta del multijugador en `ReloadedPlayer_datos\online`. No la compartas.
+
+## App de Android
+
+La app lleva el mismo mod que el launcher. Necesita Android 9 o posterior y un celular de 64 bits.
+
+- **Elegir el juego**: la primera vez pide tu copia, el ZIP `Proyecto Reloaded The Last Beta 1.9.3.2.zip` que **no** dice x64. También vale la carpeta de tu juego del PC, aunque tarda más. Ocupa unos 300 MB.
+- **Controles**: mando en la pantalla, en cruceta o stick. Puedes mover los botones, cambiar su tamaño, agregar y quitar. El teclado del celular se abre solo cuando hay que escribir.
+- **Partidas**: **Guardar en un ZIP** y **Traer de un ZIP** sirven para pasarlas entre el celular y el PC, porque llevan la carpeta `data/partidas`. Al traerlas se guarda antes una copia de las que había. Los estados rápidos no van en el ZIP.
+- **Mapa en vivo**: mantén el dedo en el mapa para ir a ese sitio. Se quita en **Ajustes**.
+- **Música**: suena la música MIDI del juego.
+- **Regalos y novedades**: descarga los regalos al abrirse. Las novedades salen una vez al actualizar y se releen en **Ajustes > Ver novedades**.
+- **Actualizaciones**: la app busca versiones nuevas al abrirse. Tus partidas no se tocan.
 
 ## Carpetas del launcher
 

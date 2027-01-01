@@ -1,0 +1,26 @@
+[Unit]
+Description=Servidor del multijugador de Reloaded Player
+After=network-online.target
+Wants=network-online.target
+Requires=reloaded-online.socket
+
+[Service]
+User=reloaded
+StateDirectory=reloaded-online
+StateDirectoryMode=0700
+ExecStart=/usr/local/bin/servidor-online --red --puerto @PUERTO@ --datos /var/lib/reloaded-online
+# avisa a los jugadores y espera a que cierre
+ExecStop=+/bin/sh -c 'echo apagar > /run/reloaded-online.ordenes; timeout 5 tail --pid=${MAINPID} -f /dev/null'
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

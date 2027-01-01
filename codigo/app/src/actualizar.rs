@@ -350,11 +350,37 @@ fn copy_hashed(from: &mut dyn Read, to: &mut dyn Write, max: u64, progress: Opti
     }
 }
 
-/// Descarga un archivo publicado y lo comprueba. Si algo no cuadra, lo borra.
+/// Los parches van en la rama `parches` del repositorio, para no llenar de archivos la página de cada versión.
+fn patches_url() -> String {
+    #[cfg(feature = "prueba_local")]
+    if let Ok(url) = std::env::var("RELOADED_PLAYER_PRUEBA_PARCHES_URL").or_else(|_| std::env::var("RELOADED_PLAYER_PRUEBA_URL")) {
+        return url
+    }
+    format!("https://raw.githubusercontent.com/{REPO}/parches")
+}
+
+/// Descarga un parche de la rama de parches o, si ahí no está o no es el publicado, de la última versión.
+fn download_patch(info: &FileInfo, dir: &Path, progress: &Progress) -> Result<PathBuf, String> {
+    let before = progress.done.load(Relaxed);
+    download_from(&patches_url(), info, dir, progress).or_else(|why| {
+        if progress.cancel.load(Relaxed) {
+            return Err(why)
+        }
+        progress.done.store(before, Relaxed);
+        download(info, dir, progress)
+    })
+}
+
+/// Descarga un archivo de la última versión publicada y lo comprueba.
 fn download(info: &FileInfo, dir: &Path, progress: &Progress) -> Result<PathBuf, String> {
+    download_from(&base_url(), info, dir, progress)
+}
+
+/// Descarga un archivo publicado y lo comprueba. Si algo no cuadra, lo borra.
+fn download_from(base: &str, info: &FileInfo, dir: &Path, progress: &Progress) -> Result<PathBuf, String> {
     let path = dir.join(&info.name);
     let get = || -> Result<(), String> {
-        let url = format!("{}/{}", base_url(), info.name);
+        let url = format!("{base}/{}", info.name);
         let response = agent(None).get(&url).call().map_err(|_| format!("No se pudo descargar {}. Revisa tu conexión.", info.name))?;
         let mut file = std::fs::File::create(&path).map_err(|e| format!("No se pudo guardar la descarga: {e}"))?;
         let (size, hash) = copy_hashed(&mut response.into_body().into_reader(), &mut file, info.size, Some(progress))
@@ -463,7 +489,7 @@ fn patched_launcher(patch: &LauncherPatch, info: &FileInfo, exe: &Path, work: &P
     if !sha256(&base).eq_ignore_ascii_case(&patch.base) {
         return Err(format!("este launcher no es el {} publicado", patch.from))
     }
-    let patch = std::fs::read(download(&patch.file, work, progress)?).map_err(|e| e.to_string())?;
+    let patch = std::fs::read(download_patch(&patch.file, work, progress)?).map_err(|e| e.to_string())?;
     let path = work.join(&info.name);
     write_patched(&base, &patch, info.size, &info.sha256, &path)?;
     Ok(path)
@@ -480,7 +506,7 @@ fn write_patched(base: &[u8], patch: &[u8], size: u64, hash: &str, path: &Path) 
 
 /// El contenido nuevo hecho con lo que cambió y lo que ya hay en cada carpeta de juego. No escribe en ellas.
 fn patched_content(info: &FileInfo, version: u32, dirs: &[PathBuf], records: &Records, work: &Path, progress: &Progress) -> Result<Content, String> {
-    let zip = download(info, work, progress)?;
+    let zip = download_patch(info, work, progress)?;
     content_from_patches(&zip, version, dirs, records, &work.join("parches"))
 }
 
@@ -1046,6 +1072,44 @@ mod tests {
         let mut bad = release("1.20", 1);
         bad.launcher.files.get_mut(PLATFORM).unwrap().name = "..\\otro.exe".into();
         assert!(Offer::new(&bad, "v1.19", &game, &records).is_none());
+    }
+
+    /// Con dos servidores de prueba: la rama de parches y la última versión.
+    #[cfg(feature = "prueba_local")]
+    #[test]
+    fn los_parches_se_buscan_en_su_rama_y_si_no_en_la_version() {
+        fn serve(reply: &'static [u8]) -> String {
+            let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("http://{}", server.local_addr().unwrap());
+            std::thread::spawn(move || {
+                for client in server.incoming() {
+                    let mut client = client.unwrap();
+                    let _ = client.read(&mut [0; 2048]);
+                    let head = if reply.is_empty() { "HTTP/1.1 404 Not Found" } else { "HTTP/1.1 200 OK" };
+                    let _ = write!(client, "{head}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", reply.len());
+                    let _ = client.write_all(reply);
+                }
+            });
+            url
+        }
+        let dir = std::env::temp_dir().join(format!("rp_parches_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let info = FileInfo { name: "parche.bin".into(), size: 5, sha256: sha256(b"bueno") };
+        let get = |branch: &'static [u8], release: &'static [u8]| {
+            // SAFETY: ninguna otra prueba usa estas variables
+            unsafe {
+                std::env::set_var("RELOADED_PLAYER_PRUEBA_PARCHES_URL", serve(branch));
+                std::env::set_var("RELOADED_PLAYER_PRUEBA_URL", serve(release));
+            }
+            let progress = Progress::default();
+            download_patch(&info, &dir, &progress).map(|p| (std::fs::read(p).unwrap(), progress.done.load(Relaxed)))
+        };
+        let good = Ok((b"bueno".to_vec(), 5));
+        assert_eq!(get(b"bueno", b""), good); // solo en la rama
+        assert_eq!(get(b"", b"bueno"), good); // solo en la versión, como hasta la 1.26.8
+        assert_eq!(get(b"malo!", b"bueno"), good); // en la rama hay otro archivo
+        assert!(get(b"", b"").is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

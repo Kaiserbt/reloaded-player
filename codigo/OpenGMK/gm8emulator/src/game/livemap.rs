@@ -47,6 +47,9 @@ const KIND_COLOURS: [i32; KIND_COUNT] = [
 ];
 const MARK_ITEM_COLOUR: i32 = 0x28D7FF;
 
+/// How long a finger has to stay on the map to teleport.
+const HOLD: std::time::Duration = std::time::Duration::from_millis(500);
+
 /// Frames between marker scans.
 const SCAN_INTERVAL: u32 = 8;
 
@@ -67,6 +70,8 @@ pub struct LiveMap {
     pending_teleport: Option<(f64, f64)>,
     flash: u32,
     swallow: Vec<ramen::input::MouseButton>,
+    /// When and where a finger touched the map: on a phone, holding it is the right click.
+    touch: Option<(std::time::Instant, f64, f64)>,
 }
 
 struct Texture {
@@ -122,6 +127,7 @@ impl LiveMap {
             pending_teleport: None,
             flash: 0,
             swallow: Vec::new(),
+            touch: None,
         }
     }
 
@@ -162,6 +168,10 @@ impl LiveMap {
                 self.pending_teleport = Some((rx, ry));
                 true
             },
+            (Some(Hit::Map(rx, ry)), MouseButton::Left) if cfg!(target_os = "android") => {
+                self.touch = Some((std::time::Instant::now(), rx, ry));
+                true
+            },
             _ => false,
         };
         if used {
@@ -174,6 +184,9 @@ impl LiveMap {
     pub fn mouse_up(&mut self, button: ramen::input::MouseButton) -> bool {
         if let Some(i) = self.swallow.iter().position(|b| *b == button) {
             self.swallow.remove(i);
+            if let Some((_, x, y)) = self.touch.take().filter(|t| t.0.elapsed() >= HOLD) {
+                self.pending_teleport = Some((x, y));
+            }
             true
         } else {
             false
@@ -206,12 +219,13 @@ fn read_index(path: &std::path::Path) -> std::io::Result<Vec<(i32, u64, u32)>> {
         .collect())
 }
 
-fn load_png(path: &std::path::Path, offset: u64, size: u32) -> Result<image::RgbaImage, String> {
+fn load_picture(path: &std::path::Path, offset: u64, size: u32) -> Result<image::RgbaImage, String> {
     let mut f = File::open(path).map_err(|e| e.to_string())?;
     f.seek(SeekFrom::Start(offset)).map_err(|e| e.to_string())?;
     let mut buf = vec![0u8; size as usize];
     f.read_exact(&mut buf).map_err(|e| e.to_string())?;
-    image::load_from_memory_with_format(&buf, image::ImageFormat::Png)
+    // PNG on a PC; small JPEG on Android (codigo/android/mapas.py)
+    image::load_from_memory(&buf)
         .map(|i| i.to_rgba8())
         .map_err(|e| e.to_string())
 }
@@ -488,7 +502,7 @@ impl Game {
                 map.failed_room = Some(room_id);
                 return
             };
-            let img = match load_png(&path, off, size) {
+            let img = match load_picture(&path, off, size) {
                 Ok(i) => i,
                 Err(e) => {
                     eprintln!("Live map: could not load room {}: {}", room_id, e);

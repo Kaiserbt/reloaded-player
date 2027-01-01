@@ -211,6 +211,10 @@ impl Game {
     pub fn apply_state_request(&mut self) {
         self.state_confirm = self.state_confirm.and_then(|(slot, frames)| Some((slot, frames.checked_sub(1)?)));
         let Some(request) = self.state_request.take() else { return };
+        // going back in time would leave the two games of a match apart, or give away a Pokemon twice
+        if self.online.is_some() {
+            return self.show_toast("Los estados rápidos no se usan en multijugador")
+        }
         let start = std::time::Instant::now();
         match request {
             StateRequest::Save(slot) => self.quickstate_save(slot),
@@ -443,7 +447,7 @@ impl Game {
     }
 
     /// Draws the current message, if any, in the top-left corner. Call at the end of drawing.
-    /// The built-in font has no accented letters, so messages are written without them.
+    /// The built-in font has no accented letters: they are drawn as the plain letter with its mark on top.
     pub fn draw_toast(&mut self) {
         let Some((text, frames)) = self.toast.take() else { return };
         if frames == 0 {
@@ -478,6 +482,23 @@ impl Game {
             Some(bytes) => bytes.into_owned().into(),
             None => text.as_str().into(),
         };
+        let mut marks = Vec::new();
+        let string: crate::gml::String = match std::str::from_utf8(string.as_ref()).is_ok() {
+            true => string,
+            false => string.as_ref().iter().enumerate().map(|(i, &c)| {
+                let (plain, mark) = without_mark(c);
+                if !mark.is_empty() {
+                    marks.push((i, mark));
+                }
+                plain
+            }).collect::<Vec<u8>>().into(),
+        };
+        let marks: Vec<(f64, f64, &[(i8, i8)])> = marks.into_iter().map(|(i, mark)| {
+            // a letter as wide as its place in the text, with the mark in the middle
+            let upto = |n: usize| f64::from(self.get_string_size(string.as_ref()[..n].to_vec().into(), None, None).0);
+            let up = if string.as_ref()[i].is_ascii_uppercase() { -3.0 } else { 0.0 };
+            (((upto(i) + upto(i + 1)) / 2.0).floor(), up, mark)
+        }).collect();
         let (w, h) = self.get_string_size(string.clone(), None, None);
         // small rooms (like the intro) have a tiny screen: shrink the text to fit
         let scale = (f64::from(self.unscaled_width) * 0.9 / f64::from(w.max(1))).min(1.0);
@@ -512,6 +533,12 @@ impl Game {
             Some((white, white, white, white)),
             Real::from(alpha),
         );
+        for (middle, up, mark) in marks {
+            for &(dx, dy) in mark {
+                let (px, py) = (x + (middle + f64::from(dx)) * scale, y + (up + f64::from(dy)) * scale);
+                self.renderer.draw_rectangle(px, py, px + scale, py + scale, white, alpha);
+            }
+        }
 
         self.draw_font_id = font;
         self.draw_colour = colour;
@@ -523,6 +550,30 @@ impl Game {
         self.renderer.set_fog(fog);
         self.renderer.set_lighting_enabled(lighting);
         self.toast = Some((text, frames - 1));
+    }
+}
+
+/// A Windows-1252 letter without its mark, and the dots of the mark: from the middle of the letter and the top of the line.
+fn without_mark(c: u8) -> (u8, &'static [(i8, i8)]) {
+    const ACUTE: &[(i8, i8)] = &[(1, 2), (0, 3), (-1, 4)];
+    const TILDE: &[(i8, i8)] = &[(-2, 4), (-1, 3), (0, 3), (0, 4), (1, 4), (2, 3)];
+    const TWO_DOTS: &[(i8, i8)] = &[(-2, 3), (-2, 4), (1, 3), (1, 4)];
+    match c {
+        0xE1 => (b'a', ACUTE),
+        0xE9 => (b'e', ACUTE),
+        0xED => (b'i', ACUTE),
+        0xF3 => (b'o', ACUTE),
+        0xFA => (b'u', ACUTE),
+        0xFC => (b'u', TWO_DOTS),
+        0xF1 => (b'n', TILDE),
+        0xC1 => (b'A', ACUTE),
+        0xC9 => (b'E', ACUTE),
+        0xCD => (b'I', ACUTE),
+        0xD3 => (b'O', ACUTE),
+        0xDA => (b'U', ACUTE),
+        0xD1 => (b'N', TILDE),
+        0xAB | 0xBB => (b'"', &[]),
+        c => (c, &[]),
     }
 }
 

@@ -7,6 +7,7 @@
 //! was drawn outside the usual drawing), the stretched one is shown, as always.
 
 use super::*;
+use crate::render::untextured;
 use std::collections::HashMap;
 
 /// Owner of things that never move (tiles, backgrounds).
@@ -667,7 +668,7 @@ impl RendererImpl {
 
 /// Rectangles cover whole pixels of the game, so that there are no gaps next to the pictures.
 fn align_triangle(t: &mut [Vertex]) {
-    if t.iter().any(|v| !v.tex_coord[0].is_nan()) {
+    if t.iter().any(|v| !untextured(v)) {
         return
     }
     let same = |axis: usize| (0..3).any(|i| (t[i].pos[axis] - t[(i + 1) % 3].pos[axis]).abs() < 0.001);

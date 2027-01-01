@@ -1,12 +1,22 @@
 # Reloaded Player
 
-Launcher y mod para **Pokémon Reloaded 1.9.3.2**: abre el juego con un aspecto renovado, añade Pokémon y megaevoluciones nuevas y cuida tus partidas.
+Launcher y mod para **Pokémon Reloaded 1.9.3.2**: abre el juego con un aspecto renovado, añade Pokémon y megaevoluciones nuevas, te deja jugar con un amigo y cuida tus partidas. También hay una app para Android.
 
 Es un proyecto hecho por fans, gratuito y sin relación oficial con F3r, creador del juego original.
 
-## Novedades de la v1.26.8
+## Novedades de la v1.27.0
 
-Incluye el mod v10.65.
+Incluye el mod v10.72 y sale junto con la app de Android 0.14.
+
+- **Multijugador para 2:** conéctense con un código, recorran la historia juntos, combatan juntos contra entrenadores, intercambien Pokémon y peleen entre ustedes. Los dos necesitan esta versión. Cómo se usa: [GUIA_MOD.md](GUIA_MOD.md#multijugador).
+- **Repartidor de regalos** en el Centro Pokémon de cada pueblo. Algunos regalos solo valen unos días. Si tu equipo está lleno, el Pokémon va a la PC.
+- **Pokémon de novena:** 32 que no aprendían nada ya tienen sus ataques por nivel, MT, DT y tutor. Funcionan 11 ataques y 8 habilidades que no hacían nada.
+- **Partida nueva:** puedes saltar la introducción.
+- **Novedades del launcher** con fecha y por temas, también las de versiones anteriores.
+
+**Aviso:** los estados rápidos (Ctrl + S) no se pueden usar durante el multijugador.
+
+### De la v1.26.8
 
 - **Regalos por código:** ahora pueden ser Pokémon competitivos, con shiny, movimientos y habilidad elegidos. Al recibir uno, la partida se guarda sola.
 
@@ -36,10 +46,20 @@ Incluye el mod v10.65.
 
 **Aviso:** si vuelves al mod v10.60 y guardas la partida, pierdes los huevos que tengas en la incubadora.
 
+## Si vuelves a una versión anterior
+
+| Vuelves a | Qué pasa |
+|---|---|
+| Mod v10.65 | La partida abre igual. Los regalos vuelven a pedirse en el menú F3 y no hay multijugador. |
+| Mod v10.60 | Además, si guardas, pierdes los huevos de la incubadora. |
+
+Antes de cambiar de versión, haz una copia en la pestaña **Partidas**.
+
 ## Guías
 
-- [Guía del mod](GUIA_MOD.md): qué trae el mod y cómo usar el menú F3, Dinamax, la dificultad y los equipos competitivos.
-- [Guía del launcher](GUIA_LAUNCHER.md): cada pestaña y opción que ves como jugador, partidas, copias y estados rápidos.
+- [Guía del mod](GUIA_MOD.md): qué trae el mod y cómo usar el menú F3, el multijugador, Dinamax, la dificultad y los equipos competitivos.
+- [Guía del launcher](GUIA_LAUNCHER.md): cada pestaña y opción que ves como jugador, partidas, copias, estados rápidos y la app de Android.
+- [Modos de juego](MODOS_DE_JUEGO.md): Nuzlocke, aleatorio, tope de nivel y los demás.
 - [Atajos de teclado](ATAJOS.md): las teclas del launcher, del juego y del mod.
 
 ## Descargar
@@ -51,15 +71,16 @@ Todo se descarga desde **[Releases](../../releases/latest)**. Elige **un solo ar
 | Windows 10 u 11 | `ReloadedPlayer-Windows10-11.exe` |
 | Windows 7 u 8 de 64 bits | `ReloadedPlayer-Windows7-64bits.exe` |
 | Windows 7 u 8 de 32 bits | `ReloadedPlayer-Windows7-32bits.exe` |
+| Celular con Android 9 o posterior, de 64 bits | `ReloadedPlayer-Android.apk` |
 
 ¿No sabes si tu Windows es de 32 o 64 bits? Clic derecho en **Equipo** > **Propiedades** > **Tipo de sistema**.
 
 No uses el botón verde **Code > Download ZIP**: eso baja el código fuente, no el programa.
 
-### Qué trae ese archivo
+### Qué trae el archivo de Windows
 
 - El launcher, con el motor que abre el juego. No hay que instalar nada más.
-- El mod v10.65. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
+- El mod v10.72. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
 - Los 8 Pokémon nuevos, con sus sprites, versión shiny y sonidos.
 - Las 6 megapiedras nuevas y la tienda de Puntos de Batalla.
 - Los mapas del mapa en vivo.
@@ -87,9 +108,26 @@ El programa no tiene firma digital, así que Windows puede mostrar "Windows prot
 Get-FileHash "ReloadedPlayer-Windows10-11.exe"
 ```
 
+### En Android
+
+1. Copia al celular el ZIP original, `Proyecto Reloaded The Last Beta 1.9.3.2.zip` (el que **no** dice x64). La app no trae el juego.
+2. Instala `ReloadedPlayer-Android.apk`. Android te pedirá permiso para instalar apps de esa fuente.
+3. Abre la app, pulsa **Elegir el juego** y elige el ZIP. Solo se hace una vez y ocupa unos 300 MB.
+4. Pulsa **Jugar**.
+
+Más en la [guía del launcher](GUIA_LAUNCHER.md#app-de-android).
+
+## Limitaciones conocidas
+
+- El multijugador es para **2 jugadores**, los dos con la misma versión y abriendo el juego desde el launcher o la app.
+- Por internet, algunas conexiones (datos móviles o redes de empresa) no dejan unirse de forma directa. El juego lo avisa.
+- El combate juntos es solo contra entrenadores: no en combates salvajes ni especiales.
+- Si se va quien creó la partida, el multijugador termina para los dos.
+- La conexión directa entre dos casas y la app 0.14 en un celular real todavía no se han probado. Si algo falla, cuéntalo en [Issues](../../issues).
+
 ## Requisitos
 
-- Windows 7 o posterior.
+- Para PC: Windows 7 o posterior.
 - Tarjeta gráfica con OpenGL 3.1 o superior y sus controladores instalados.
 - Unos 500 MB libres además del juego.
 
@@ -159,7 +197,7 @@ El launcher se actualiza solo. Al abrirlo, mira en esta página si hay algo nuev
 
 Desde la v1.26.4, el launcher descarga solo las partes que cambiaron. Si algo no encaja, descarga la versión completa.
 
-El mod nuevo reemplaza al anterior. Si el launcher trae un mod más nuevo que el de tu juego, lo pone solo al abrirse y guarda el anterior en `ReloadedPlayer_datos\copias_contenido`. Si tienes el mod v10.58, v10.59 o v10.60, solo cambia las partes del mod que son distintas; si eso falla, pone el mod completo que lleva dentro y te avisa. Tus partidas y tus estados rápidos (Ctrl + S) siguen sirviendo después de actualizar, si los estados son del mod v10.22 o posterior.
+El mod nuevo reemplaza al anterior. Si el launcher trae un mod más nuevo que el de tu juego, lo pone solo al abrirse y guarda el anterior en `ReloadedPlayer_datos\copias_contenido`. Si tienes un mod de la v10.58 a la v10.65, solo cambia las partes del mod que son distintas; si eso falla, pone el mod completo que lleva dentro y te avisa. Tus partidas y tus estados rápidos (Ctrl + S) siguen sirviendo después de actualizar, si los estados son del mod v10.22 o posterior.
 
 Las actualizaciones no se descargan sin que pulses **Actualizar**. La lista de códigos de regalo se descarga sola al abrir el launcher. Los archivos que se cambian se guardan antes en una copia, y tus partidas y opciones no se tocan. Sin internet, el launcher funciona igual.
 

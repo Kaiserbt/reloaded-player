@@ -2,6 +2,8 @@
 
 - `app`: el launcher (Rust), con la actualización automática en `src/actualizar.rs`.
 - `OpenGMK`: el motor, una versión modificada de [OpenGMK](https://github.com/OpenGMK/OpenGMK).
+- `OpenGMK/online`: la conexión del multijugador.
+- `android`: la app para Android. Cómo se compila: `ANDROID.md`.
 - `herramientas_mod/compilar_todo.py`: compila los tres exe.
 
 Licencia GPL-2.0 (`OpenGMK/LICENCE.md`).

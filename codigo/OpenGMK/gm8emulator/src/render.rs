@@ -156,7 +156,7 @@ impl PrimitiveBuilder {
     }
 
     fn push_vertex(&mut self, pos: [f32; 3], tex_coord: [f32; 2], blend: [f32; 4], normal: [f32; 3]) -> &mut Self {
-        let tex_coord = if self.textured { tex_coord } else { [f32::NAN; 2] };
+        let tex_coord = if self.textured { tex_coord } else { UNTEXTURED };
         self.push_vertex_raw(Vertex { pos, tex_coord, blend, normal, atlas_xywh: self.atlas_ref.into() });
         self
     }
@@ -179,6 +179,17 @@ pub struct VertexBuffer {
     points: Vec<Vertex>,
     lines: Vec<Vertex>,
     tris: Vec<Vertex>,
+}
+
+/// Place in the picture of the corners of shapes without one.
+#[cfg(not(target_os = "android"))]
+pub const UNTEXTURED: [f32; 2] = [f32::NAN; 2];
+/// Phones may take a NaN for any other number, so there it's a place that no picture has.
+#[cfg(target_os = "android")]
+pub const UNTEXTURED: [f32; 2] = [-1.0e9; 2];
+
+pub fn untextured(v: &Vertex) -> bool {
+    v.tex_coord[0].is_nan() || v.tex_coord[0] < -1.0e8
 }
 
 pub struct Renderer(Box<dyn RendererTrait>);
@@ -327,6 +338,10 @@ pub trait RendererTrait {
     fn flush_queue(&mut self);
     fn present(&mut self, window_width: u32, window_height: u32, scaling: Scaling);
     fn draw_stored(&mut self, target_x: i32, target_y: i32, width: u32, height: u32);
+
+    // Reloaded Player: multiplayer (see game/online.rs)
+    fn frame_pixels(&mut self) -> (Vec<u8>, u32, u32);
+    fn show_picture(&mut self, new: Option<(&[u8], u32, u32)>);
 
     // Reloaded Player: smooth motion (see opengl/smooth.rs)
     fn smooth_begin(&mut self, same_room: bool);
@@ -1225,6 +1240,17 @@ impl Renderer {
 
     pub fn draw_stored(&mut self, target_x: i32, target_y: i32, width: u32, height: u32) {
         self.0.draw_stored(target_x, target_y, width, height)
+    }
+
+    /// What has been drawn in this frame, as RGBA from the bottom to the top.
+    pub fn frame_pixels(&mut self) -> (Vec<u8>, u32, u32) {
+        self.0.frame_pixels()
+    }
+
+    /// Covers the frame with the picture of another game (or with the last one, if there is no new one),
+    /// as big as it fits.
+    pub fn show_picture(&mut self, new: Option<(&[u8], u32, u32)>) {
+        self.0.show_picture(new)
     }
 
     pub fn stored_size(&self) -> (u32, u32) {
