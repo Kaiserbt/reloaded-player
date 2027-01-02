@@ -1,4 +1,4 @@
 # La próxima app. «codigo» sube con cada una que se publique; compila.ps1 -Publicacion la arma junto con el launcher.
-codigo=18
-version=0.17
-notas=Botones de colores, mapa pequeño, tu compañero en el mapa y cuántos Pokémon visibles salen.
+codigo=19
+version=0.18
+notas=Arreglos en la Torre y La Zona, Gripherial se consigue jugando y más Pokémon dan experiencia.

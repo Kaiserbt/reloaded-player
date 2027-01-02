@@ -3,6 +3,17 @@
 # Debajo, [Tema] y sus líneas con «- ». El tema Launcher solo sale en PC y el tema Android solo en el celular.
 # Al publicar: pon en el primer bloque la versión y la fecha. Sin eso, «Preparar actualización» no sigue.
 
+== 1.31.0 | 10.79 | 2027-01-01 | juntos
+[Frente de Batalla]
+- Torre: después de vencer al as, F3 sigue sumando victorias. Antes paraba en 39 pisos.
+- La Zona: «Atravesar paredes» también funciona con el Pokémon que manejas ahí. Actívalo con F antes de entrar.
+[Pokémon]
+- Gripherial se consigue jugando: la Puerta Infernal de la Cueva Retaguardia se abre con las otras seis y tras atrapar o vencer a Genesect.
+- Gripherial, Eternatus, Calyrex, Glastrier, Spectrier y Rey Unown ya no dañan la partida. Si la tuya daba el aviso, ábrela y guárdala con esta versión.
+- Esos seis y doce más de novena se pueden generar desde F3 sin haberlos atrapado.
+- Esos doce ya tienen ficha al final de la Pokédex.
+- Los Pokémon de novena que no daban experiencia al vencerlos ya la dan.
+
 == 1.30.0 | 10.78 | 2027-01-01 | juntos
 [Pokémon visibles]
 - Elige cuántos salen: pocos, normal o muchos. Está en F3 > «Salvajes y eventos».

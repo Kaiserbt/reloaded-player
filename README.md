@@ -4,9 +4,16 @@ Launcher y mod para **Pokémon Reloaded 1.9.3.2**: abre el juego con un aspecto 
 
 Es un proyecto hecho por fans, gratuito y sin relación oficial con F3r, creador del juego original.
 
-## Novedades de la v1.30.0
+## Novedades de la v1.31.0
 
-Incluye el mod v10.78 y sale junto con la app de Android 0.17. Para jugar juntos, los dos necesitan esta versión.
+Incluye el mod v10.79 y sale junto con la app de Android 0.18. Para jugar juntos, los dos necesitan esta versión.
+
+- **Torre:** después de vencer al as, F3 > «Frente de Batalla» sigue sumando victorias. Antes paraba en 39 pisos.
+- **La Zona:** «Atravesar paredes» también funciona con el Pokémon que manejas ahí.
+- **Gripherial se consigue jugando,** en la Cueva Retaguardia. Él y otros cinco legendarios ya no dañan la partida, y las que daban el aviso se arreglan al guardarlas con esta versión.
+- **Pokémon de novena:** doce más tienen ficha en la Pokédex, y los que no daban experiencia al vencerlos ya la dan.
+
+### De la v1.30.0
 
 - **Pokémon visibles a tu gusto:** elige cuántos salen (pocos, normal o muchos) y si los encuentros al azar siguen saliendo a la vez. Está en F3 > «Salvajes y eventos».
 - **Tu compañero en el mapa:** es el cuadro celeste. Si está en otra zona, sale un segundo mapa con esa zona.
@@ -97,7 +104,7 @@ No uses el botón verde **Code > Download ZIP**: eso baja el código fuente, no 
 ### Qué trae el archivo de Windows
 
 - El launcher, con el motor que abre el juego. No hay que instalar nada más.
-- El mod v10.78. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
+- El mod v10.79. En tu carpeta del juego se llama siempre `Pokemon Reloaded Mod.exe`.
 - Los 8 Pokémon nuevos, con sus sprites, versión shiny y sonidos.
 - Las 6 megapiedras nuevas y la tienda de Puntos de Batalla.
 - Los mapas del mapa en vivo.
@@ -140,7 +147,7 @@ Más en la [guía del launcher](GUIA_LAUNCHER.md#app-de-android).
 - Por internet, algunas conexiones (datos móviles o redes de empresa) no dejan unirse de forma directa. El juego lo avisa.
 - El combate juntos es solo contra entrenadores: no en combates salvajes ni especiales.
 - Si se va quien creó la partida, el multijugador termina para los dos.
-- La conexión directa entre dos casas y la app 0.17 en un celular real todavía no se han probado. Si algo falla, cuéntalo en [Issues](../../issues).
+- La conexión directa entre dos casas y la app 0.18 en un celular real todavía no se han probado. Si algo falla, cuéntalo en [Issues](../../issues).
 
 ## Requisitos
 

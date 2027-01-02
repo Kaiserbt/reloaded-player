@@ -13,7 +13,7 @@ use std::time::SystemTime;
 pub const MOD_NAME: &str = "Pokemon Reloaded Mod";
 pub const MOD_FILE: &str = "Pokemon Reloaded Mod.exe";
 /// Versión del mod que va dentro de la app.
-pub const MOD_VERSION: (u32, u32) = (10, 78);
+pub const MOD_VERSION: (u32, u32) = (10, 79);
 /// Número del contenido que va dentro de la app. Solo sube cuando cambia algo de `data`: un exe del mod nuevo llega con
 /// el launcher y se reconoce por su huella. Al instalarlo se da por puesto entero, pero de los archivos que ya estaban
 /// solo se reemplaza el exe: si un contenido futuro cambia otros, `install` tiene que reemplazarlos también.
@@ -23,7 +23,7 @@ pub const GAME_OPEN: &str = "El juego está abierto. Ciérralo para actualizar e
 
 /// Los exe del mod publicados antes que el de la app: versión, tamaño y huella. Son los únicos que se reemplazan
 /// o se retiran sin preguntar. Al cambiar de mod, añadir aquí el que deja de ser el actual.
-const PUBLISHED: [((u32, u32), u64, &str); 32] = [
+const PUBLISHED: [((u32, u32), u64, &str); 33] = [
     ((10, 22), 22815246, "ca0b45e2730a7315e3d56fa1390d9931e2aa3a0b11024a1783476fcd7a940762"),
     ((10, 24), 22818138, "5b484860b890f86f41721fb7c292a7df9288ce0c306d507e0673039b8adb28dc"),
     ((10, 25), 22819536, "3eb36fa6eabd7a928c9a278aace9ea34fa1f93465a89b03474b29528690eceea"),
@@ -56,6 +56,7 @@ const PUBLISHED: [((u32, u32), u64, &str); 32] = [
     ((10, 72), 22978613, "d4791cf949bae757cebd121dd41ee59507ae268718711c1bcca2521b5cd89454"),
     ((10, 76), 22990597, "acd3011e3f6de89cef6fee001fba14bab77870387ab3e70664bf6340719073e9"),
     ((10, 77), 22991342, "28a4ea692f3f9daf8671a91b1a002e5e073121cc834437f32b730d72a4457611"),
+    ((10, 78), 22992554, "83b70c012454ae86795717f139e65a36d107020bc09f243dc2a90e950937eae0"),
 ];
 
 /// Lo arma build.rs: cantidad, (largo del nombre, nombre, tamaño)... y después los datos seguidos.
@@ -426,7 +427,7 @@ mod tests {
         let mut names: Vec<String> = entries().iter().map(|e| e.0.to_string()).collect();
         names.extend(LIVEMAP.iter().map(|e| e.0.to_string()));
         for n in names {
-            let from = if n == MOD_FILE { "../../mod/Proyecto Reloaded 1.9.3.2 (mod v10.78 Pokemon).exe" } else { &n };
+            let from = if n == MOD_FILE { "../../mod/Proyecto Reloaded 1.9.3.2 (mod v10.79 Pokemon).exe" } else { &n };
             assert!(std::fs::read(d.join(&n)).unwrap() == std::fs::read(src.join(from)).unwrap(), "{n}");
         }
         assert_eq!(install(&d, None, &d.join("copia")).unwrap(), 0);

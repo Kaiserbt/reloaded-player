@@ -1,6 +1,6 @@
 # Guía del mod de Reloaded Player
 
-Esta guía explica qué trae el mod (versión **v10.78**, incluida en **Reloaded Player v1.30.0** y en la **app de Android 0.17**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
+Esta guía explica qué trae el mod (versión **v10.79**, incluida en **Reloaded Player v1.31.0** y en la **app de Android 0.18**) y cómo usar sus opciones. Está escrita para jugar, no para programar.
 
 Si buscas las teclas, mira [ATAJOS.md](ATAJOS.md). Si buscas cómo usar el programa, mira [GUIA_LAUNCHER.md](GUIA_LAUNCHER.md).
 
@@ -47,7 +47,7 @@ Las secciones siguen la misma lógica: eliges una opción de la lista y el menú
 Aparecen tu equipo y dos opciones más:
 
 - **Curar a todo el equipo**.
-- **Generar Pokémon**: necesita un hueco libre en el equipo. No permite megas ni Fakemon, y los legendarios solo si ya los atrapaste jugando.
+- **Generar Pokémon**: necesita un hueco libre en el equipo. No permite megas ni Fakemon, y los legendarios solo si ya los atrapaste jugando. Estos se pueden generar sin haberlos atrapado: Gripherial, Eternatus, Calyrex, Glastrier, Spectrier, Rey Unown, Wo-Chien, Chien-Pao, Ting-Lu, Chi-Yu, Koraidon, Miraidon, Okidogi, Munkidori, Fezandipiti, Ogerpon, Terapagos y Pecharu.
 
 Al elegir un Pokémon de tu equipo puedes cambiarle:
 
@@ -167,6 +167,10 @@ Elige el edificio del Frente de Batalla y marca la victoria:
 8. Ganar la lotería.
 9. Victorias en el Café Primera Línea.
 
+Cada victoria marcada en la Torre sube el piso más bajo de 5 en 5, hasta 95. Si falta el combate final del ático, el menú te avisa.
+
+**Gripherial:** la Puerta Infernal de la Cueva Retaguardia se abre cuando tienes los otros seis Pokémon de los edificios del Frente y has atrapado o vencido a Genesect.
+
 ### 8. Personaje y rival
 
 1. **Elegir personaje**: elige entre los 10 protagonistas o los 362 entrenadores.
@@ -189,7 +193,7 @@ Se aplican al salir de la pantalla y se guardan con la partida.
 - **Truco de PS** y **Truco de PP**: sí o no.
 - **Experiencia por** y **Dinero por**: multiplican lo que ganas.
 - **Salvajes**: normales, raros o súper raros.
-- **Atravesar paredes**: sí o no, también con la tecla **F** mientras andas. Mientras está activo no se puede guardar la partida ni hacer estados guardados. No se desactiva dentro de una pared o del agua: sal antes a un sitio libre. Al cargar una partida empieza desactivado.
+- **Atravesar paredes**: sí o no, también con la tecla **F** mientras andas. Mientras está activo no se puede guardar la partida ni hacer estados guardados. No se desactiva dentro de una pared o del agua: sal antes a un sitio libre. En La Zona también vale para el Pokémon que manejas: actívalo antes de entrar; con él puesto, el juego no guarda en la entrada. Al cargar una partida empieza desactivado.
 - **Curar al terminar combates**: sí o no. Cura a tu equipo al terminar cada combate, salvo en los desafíos del Frente de Batalla.
 - **Debilitar rivales**: normales, debilitados o sencillos.
 - **Mensajes del compañero**: muestra o no los mensajes cortos del multijugador.
